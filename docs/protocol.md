@@ -33,9 +33,10 @@ fixed         address             key code
 - **Key code:** 10 bytes, different for each key, each channel **and** each remote. A key therefore has three codes.
   They look scrambled; how they are calculated is not known. That is why this project learns them instead.
 
-**Pairing:** a new lamp is paired with its remote once. That step was not recorded, so what is sent is not known.
-Presumably the lamp remembers the address of the remote. This project uses the address and codes of the already paired
-remote, so it does not have to be paired itself.
+**Pairing:** according to the manual, a lamp is paired by pressing ON on the remote within 5 seconds after it gets power. It
+flashes once to confirm. One remote can control any number of lamps, but a lamp only obeys one remote. Presumably the lamp
+remembers the address of the remote; this step was not recorded. This project uses the address and codes of the already
+paired remote, so it does not have to be paired itself.
 
 There is no known checksum, and reception is rarely perfect: at -65 to -75 dBm only about one frame in four
 arrived without a bit error. Two different keys of a remote differ in at least 19 of 128 bits. Learn mode therefore

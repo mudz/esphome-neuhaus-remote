@@ -86,7 +86,8 @@ One VCC and one GND are enough, GDO0 and GDO2 stay free. If the labels on your b
 
 You need:
 
-- a lamp that is already paired with its original remote and reacts to it
+- a lamp that is already [paired with its original remote](docs/troubleshooting.md#pair-the-lamp-with-its-original-remote)
+  and reacts to it
 - [ESPHome](https://esphome.io/guides/getting_started_hassio/) 2026.10 or newer, either as the app in Home Assistant or on
   your computer
 

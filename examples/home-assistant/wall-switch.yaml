@@ -3,6 +3,8 @@
 #
 # Replace: light.wall_switch  the relay
 #          light.lamp         the light from ESPHome
+# Several lamps with different remotes: do not switch their relays on within 5 seconds of each other,
+# see "Pair the lamp with its original remote" in docs/troubleshooting.md.
 # Packages: https://www.home-assistant.io/docs/configuration/packages/
 
 template:

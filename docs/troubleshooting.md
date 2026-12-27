@@ -21,9 +21,23 @@ Hold the key longer or move closer. The three numbers are the frames received pe
 
 ## The lamp does not react
 
-- Does it react to the original remote? If not, it has no power or is no longer paired.
+- Does it react to the original remote? If not, it has no power or is no longer paired, see the next section.
 - Was the remote replaced or paired again? Then learn it again.
 - Move the transmitter closer. A metal cabinet or a Wi-Fi access point next to it can be enough to block it.
+
+## Pair the lamp with its original remote
+
+According to the manual of the lamp:
+
+1. Switch the lamp on at the wall switch.
+2. Press **ON** on the remote within 5 seconds. The lamp flashes once when it worked.
+
+One remote can control any number of lamps, but a lamp can only be operated by one remote. The transmitter copies your
+remote, so it does not have to be paired and the remote keeps working.
+
+**Several lamps with different remotes:** do not send ON for one lamp in the first 5 seconds after another one gets power.
+The other lamp could take it as pairing with the wrong remote. This has not been tested. If it happens, pair the lamp again
+as above.
 
 ## Brightness or color in Home Assistant is wrong
 
