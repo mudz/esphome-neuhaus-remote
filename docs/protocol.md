@@ -10,6 +10,17 @@ Type E0040155, 2.4 GHz". Other models may differ.
 | Frame | 20 bytes, sent once every 21.14 ms on each channel while a key is held |
 | Security | none: fixed codes, no counter, no pairing seen |
 
+## What it looks like
+
+![Recording of one frame and its first 32 bits](signal.png)
+
+Both parts are real recordings made with an SDR.
+
+- **Top:** a whole frame. It is averaged over 16 bits at a time on purpose, so the key code cannot be read from it.
+  The wide pattern between 250 and 500 µs is probably caused by the receiver, not by the remote.
+- **Bottom:** the start of a frame. The remote first sends a steady tone for about 85 µs, then switches between a high and
+  a low tone for each bit. This project sends 64 µs of low tone instead of the steady one, and both lamps accept it.
+
 ## Frame
 
 ```

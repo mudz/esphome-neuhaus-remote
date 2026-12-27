@@ -93,7 +93,7 @@ Do not post them in issues.
 - **Wall switch:** without power the lamp cannot receive anything.
   [`home-assistant-wall-switch.yaml`](examples/home-assistant-wall-switch.yaml) combines a smart wall switch and the
   lamp into one light.
-- **How the radio works:** [docs/protocol.md](docs/protocol.md)
+- **How the radio works,** with pictures of the signal: [docs/protocol.md](docs/protocol.md)
 
 ## Case
 
