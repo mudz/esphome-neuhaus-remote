@@ -32,11 +32,12 @@ flowchart LR
 
 | Lamp | Article number | Steps | Remote |
 |---|---|---|---|
-| Neuhaus PURE Clipse, pendant with upper and lower light | 100.587.18 | 14 | E0040155, keys for the upper and lower light |
-| Neuhaus PURE Popup, pendant | 100.588.40 | 11 | same layout, but keys for 2200, 3000, 4000 and 5000 K |
+| Neuhaus PURE Clipse, pendant with upper and lower light | 100.587.xx | 14 | E0040155, keys for the upper and lower light |
+| Neuhaus PURE Popup, pendant | 100.588.xx | 11 | same layout, but keys for 2200, 3000, 4000 and 5000 K |
 
-Both work. Other models may use a different radio. Learn mode only receives, so you can safely find out. Please
-[report your result](https://github.com/mudz/esphome-neuhaus-remote/issues/new/choose), whether it works or not.
+Both work. `xx` stands for the color of the lamp, tested in mystic grey. Other models may use a different radio. Learn
+mode only receives, so you can safely find out. Please [report your
+result](https://github.com/mudz/esphome-neuhaus-remote/issues/new/choose), whether it works or not.
 
 ## Hardware
 
