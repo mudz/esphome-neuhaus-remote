@@ -9,6 +9,12 @@ external_components:
   - source: github://mudz/esphome-neuhaus-remote@main
     components: [neuhaus_remote]
 
+spi:
+  interface: software
+  clk_pin: GPIO20
+  mosi_pin: GPIO21
+  miso_pin: GPIO22
+
 neuhaus_remote:
   cs_pin: GPIO23
   pa_en_pin: GPIO18
@@ -36,7 +42,7 @@ neuhaus_remote:
 | `id` | Required, name for the light and the actions |
 | `address` | Required, 12 hex digits from learn mode |
 | `keys` | Required, one line per key: name and 60 hex digits from learn mode |
-| `on_key` | Automation when the original remote is used, once per key press. `x` is the key name |
+| `on_key` | Automation when the original remote is used, `x` is the key name. Presses of the same key less than 0.6 s apart count as one |
 
 One transmitter can control several lamps: add one entry per remote.
 
@@ -70,7 +76,8 @@ light:
 | `color_keys` | empty | Keys that jump to a fixed color, for example `K3000: 3000 K`. Used where they are faster than steps |
 | `night_exit` | none | Key that brings the normal light back after `NIGHT` |
 
-All options of the [ESPHome light](https://esphome.io/components/light/) work too. Recommended: `default_transition_length: 0s`.
+All options of the [ESPHome light](https://esphome.io/components/light/) work too. Transitions have no effect, because the lamp
+moves in steps of its own.
 
 ## Actions
 

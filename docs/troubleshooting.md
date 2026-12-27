@@ -17,7 +17,7 @@ If there are none, your remote probably uses a different radio. Please
 
 ## "Not enough received"
 
-Hold the key longer or move closer. The three numbers are the frames received per channel, each needs at least 3.
+Hold the key longer or move closer. The three numbers are the frames received per channel, each needs at least 5.
 
 ## The lamp does not react
 
@@ -28,8 +28,8 @@ Hold the key longer or move closer. The three numbers are the frames received pe
 ## Brightness or color in Home Assistant is wrong
 
 The lamp reports nothing, so the light can only count the steps it sent or heard. It loses count when it misses the
-original remote. Set the light once to 1 % or 100 %, and the color once to one end: a few extra steps are sent there to
-correct it.
+original remote. Set the brightness to 1 % or 100 %, and the color to one end. If Home Assistant already shows that
+value, set it again: the whole range is then sent once more.
 
 If it is always wrong, count the steps of your lamp again and correct `steps`.
 
@@ -40,5 +40,5 @@ Each step is a key press of 200 ms. The whole range of 14 steps takes about 3 se
 ## The lamp is on, but Home Assistant shows off
 
 Without power the lamp keeps its brightness and color, and it is always on when the power returns. If a wall switch cuts
-the power, combine both into one light with the
-[wall switch example](../examples/home-assistant/wall-switch.yaml).
+the power, the [wall switch example](../examples/home-assistant/wall-switch.yaml) keeps both in step, if the switch is a
+relay in Home Assistant.

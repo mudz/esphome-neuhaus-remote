@@ -161,6 +161,46 @@ int main() {
     s.set(true, 1.0f);
     CHECK(s.real.level == STEPS);
   }
+  {  // asking for the same end again always gets there, however far the lamp is off; also on the first use after boot
+    for (float end : {0.01f, 1.0f}) {
+      Setup s;
+      s.real.level = 5;
+      s.set(true, end);
+      CHECK(s.real.level == (end < 0.5f ? 0 : STEPS));
+      s.real.level = 5;
+      s.set(true, end);
+      CHECK(s.real.level == (end < 0.5f ? 0 : STEPS));
+    }
+    Setup s;
+    s.set(true, -1, WARM);
+    s.real.color = 2;
+    s.set(true, -1, WARM);
+    CHECK(s.real.color == STEPS);
+    Setup k(true, true);
+    k.set(true, -1, COLD);
+    k.real.color = 9;
+    k.set(true, -1, COLD);
+    CHECK(k.real.color == 0);
+  }
+  {  // a transition is one command, also when it changes on the way
+    Setup s;
+    s.set(true);
+    s.real.keys.clear();
+    auto call = s.state.make_call();
+    call.set_brightness(0.5f);
+    call.set_transition_length(40);
+    call.perform();
+    s.run(4);
+    CHECK(s.real.count("MINUS") == 4);
+    call = s.state.make_call();
+    call.set_brightness(0.8f);
+    call.set_transition_length(20);
+    call.perform();
+    s.run();
+    CHECK(s.real.count("ON") == 0 && s.real.level == 11);
+    s.set(true);
+    CHECK(s.real.count("ON") == 1);
+  }
   {  // the original remote is followed, nothing is sent back
     Setup s;
     s.set(true);

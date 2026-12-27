@@ -77,7 +77,7 @@ You need [ESPHome](https://esphome.io) 2026.10 or newer, and a lamp that is alre
 
 1. Copy [`learn.yaml`](examples/learn.yaml), and [`secrets.example.yaml`](examples/secrets.example.yaml) as
    `secrets.yaml` with your own values.
-2. Flash it over USB and keep the log open:
+2. Connect the USB-C port labeled **USB** (not **UART**), flash the ESP32 and keep the log open:
    ```bash
    esphome run learn.yaml
    ```
@@ -87,7 +87,7 @@ You need [ESPHome](https://esphome.io) 2026.10 or newer, and a lamp that is alre
    KEY_1 learned (26/29/27 frames). Next key.
    KEY_2 learned (18/26/29 frames). Next key.
    ```
-4. Add the device to Home Assistant and press **Learn finish**. The log now shows your remote as text to copy.
+4. Add the device to Home Assistant, if you have not yet, and press **Learn finish**. The log now shows your remote as text to copy.
 
 ### 2. Set up the lamp
 
@@ -95,7 +95,8 @@ You need [ESPHome](https://esphome.io) 2026.10 or newer, and a lamp that is alre
 2. Rename the `KEY_n` lines. The light needs `ON`, `OFF`, `PLUS` and `MINUS`, and for color temperature also `WARMER` and
    `COLDER`. See [key names](docs/configuration.md#key-names).
 3. Count the key presses from darkest to brightest and set `steps`.
-4. Flash it. Set the light once to 100 % and once to the warmest color, so the lamp and Home Assistant agree.
+4. Optional: turn on the commented lines for color keys, night light and other buttons, if your remote has them.
+5. Flash it. Set the light once to 100 % and once to the warmest color, so the lamp and Home Assistant agree.
 
 > [!IMPORTANT]
 > **Keep your codes private.** The lamps have no protection: anyone in radio range who has the codes can switch them.

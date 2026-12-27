@@ -6,6 +6,7 @@ import esphome.final_validate as fv
 from esphome.components import light
 from esphome.const import (
     CONF_COLD_WHITE_COLOR_TEMPERATURE,
+    CONF_DEFAULT_TRANSITION_LENGTH,
     CONF_ID,
     CONF_OUTPUT_ID,
     CONF_WARM_WHITE_COLOR_TEMPERATURE,
@@ -42,6 +43,8 @@ CONFIG_SCHEMA = cv.All(
     light.BRIGHTNESS_ONLY_LIGHT_SCHEMA.extend(
         {
             cv.GenerateID(CONF_OUTPUT_ID): cv.declare_id(NeuhausLight),
+            # The lamp moves in steps of its own, a transition has no effect
+            cv.Optional(CONF_DEFAULT_TRANSITION_LENGTH, default="0s"): cv.positive_time_period_milliseconds,
             cv.Required(CONF_REMOTE): cv.use_id(Remote),
             cv.Required(CONF_STEPS): cv.int_range(2, 50),
             cv.Optional(CONF_COLD_WHITE_COLOR_TEMPERATURE, default="6500 K"): cv.color_temperature,

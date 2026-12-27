@@ -28,7 +28,9 @@ struct Learned {
 
 class Learner {
  public:
-  static const int MIN_FRAMES = 3;  // matching frames needed on each channel
+  // Matching frames needed on each channel. The radio listens to a channel for 70 ms at a time, which is at most 4
+  // frames. With 5, every channel was heard at least twice, so two quick presses cannot be mixed into one key.
+  static const int MIN_FRAMES = 5;
   // Frames this close (of 128 bits) are the same key with reception errors. Different keys of a remote were at least
   // 19 bits apart, noise more than 30.
   static const int MAX_ERRORS = 6;

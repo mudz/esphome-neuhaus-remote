@@ -12,7 +12,7 @@ esp32:
     type: esp-idf
 
 logger:
-  hardware_uart: USB_SERIAL_JTAG
+  hardware_uart: USB_SERIAL_JTAG  # the USB-C port labeled USB, not UART
 
 wifi:
   ssid: !secret wifi_ssid
@@ -51,9 +51,6 @@ neuhaus_remote:
         "MINUS": "264AAD6CB6DD210FAF94ACD3CF92C190237CB11F5D108CF25930263970A1"
         "WARMER": "B5769FA0F1483F95A90D9DF2F130D60FCF04BD93F50AE69514DA8C65B10C"
         "COLDER": "CCDAEBF990D19838B0D7EC0B3E97818ECB96C4DBADBE172296D5234A4C6B"
-        "BOTH": "A4E6ED24EC636A8AC0A1271E5866279238AAF84E58056D8F2FA8EDD097AE"
-        "NIGHT": "8B15442EE2DB611A91BFE39469733A9247D58FA3C55018300372555FF118"
-        "TIMER": "29FB388C22E44CB637F01210C3707A90B405420FB169779EDFB5B934157F"
 
 light:
   - platform: neuhaus_remote
@@ -62,15 +59,22 @@ light:
     steps: 14            # key presses from darkest to brightest, count them on your lamp
     cold_white_color_temperature: 6500 K
     warm_white_color_temperature: 2700 K
-    night_exit: BOTH     # key that brings the normal light back after NIGHT
+    # If a key brings the normal light back after NIGHT:
+    # night_exit: BOTH
     # If your remote has keys for fixed colors:
     # color_keys:
     #   K3000: 3000 K
     #   K4000: 4000 K
     restore_mode: RESTORE_DEFAULT_OFF  # remembered after a restart, nothing is sent
-    default_transition_length: 0s
 
 button:
+  # Any other key of your remote as a button:
+  # - platform: template
+  #   name: "Night light"
+  #   on_press:
+  #     - neuhaus_remote.press:
+  #         id: my_remote
+  #         key: NIGHT
   - platform: template
     name: "Learn start"
     entity_category: config
@@ -81,16 +85,3 @@ button:
     entity_category: config
     on_press:
       - neuhaus_remote.learn_finish:
-  # Any other key of the remote as a button
-  - platform: template
-    name: "Night light"
-    on_press:
-      - neuhaus_remote.press:
-          id: my_remote
-          key: NIGHT
-  - platform: template
-    name: "Timer"
-    on_press:
-      - neuhaus_remote.press:
-          id: my_remote
-          key: TIMER

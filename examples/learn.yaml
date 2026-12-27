@@ -12,13 +12,15 @@ esp32:
     type: esp-idf
 
 logger:
-  hardware_uart: USB_SERIAL_JTAG
+  hardware_uart: USB_SERIAL_JTAG  # the USB-C port labeled USB, not UART
 
 wifi:
   ssid: !secret wifi_ssid
   password: !secret wifi_password
+  reboot_timeout: 0s  # learned keys are only in memory, so no restart while learning
 
 api:
+  reboot_timeout: 0s
   encryption:
     key: !secret api_key
 

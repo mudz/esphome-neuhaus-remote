@@ -1,40 +1,59 @@
-# Home Assistant, templates.yaml: lamp and smart wall switch as ONE light.
-# Useful if a relay behind the wall switch cuts the lamp's power. Replace:
-#   light.wall_switch  the relay            light.lamp  the light from ESPHome
-- light:
-    - name: Lamp with wall switch
-      unique_id: lamp_with_wall_switch
-      availability: "{{ has_value('light.wall_switch') }}"
-      state: "{{ is_state('light.wall_switch', 'on') and not is_state('light.lamp', 'off') }}"
-      level: "{{ state_attr('light.lamp', 'brightness') }}"
-      temperature: >-
-        {% set k = state_attr('light.lamp', 'color_temp_kelvin') %}
-        {{ (1000000 / k) | round(0) | int if k else none }}
-      min_mireds: 154
-      max_mireds: 370
-      turn_off:  # by radio; by relay only if the ESP is offline
-        - action: light.turn_off
-          target:
-            entity_id: "{{ 'light.lamp' if has_value('light.lamp') else 'light.wall_switch' }}"
-      turn_on: &turn_on
-        - variables:
-            level: "{{ brightness | default(none) }}"
-            mired: "{{ color_temp | default(none) }}"
-            was_off: "{{ not is_state('light.wall_switch', 'on') }}"
-        - if: "{{ was_off }}"
-          then:
-            - action: light.turn_on
-              target: {entity_id: light.wall_switch}
-            - wait_template: "{{ is_state('light.wall_switch', 'on') }}"
-              timeout: 5
-              continue_on_timeout: false
-            - delay: {milliseconds: 1500}  # the lamp has to start before it can receive
-        - action: light.turn_on
-          target: {entity_id: light.lamp}
-          data: >-
-            {% set d = namespace(v={}) %}
-            {% if level is not none %}{% set d.v = dict(d.v, brightness=level | int) %}{% endif %}
-            {% if mired is not none %}{% set d.v = dict(d.v, color_temp_kelvin=(1000000 / (mired | float)) | round(0) | int) %}{% endif %}
-            {{ d.v }}
-      set_level: *turn_on
-      set_temperature: *turn_on
+# Home Assistant package: lamp and smart wall switch as ONE light.
+# Useful if a relay behind the wall switch cuts the power of the lamp.
+#
+# Replace: light.wall_switch  the relay
+#          light.lamp         the light from ESPHome
+# Packages: https://www.home-assistant.io/docs/configuration/packages/
+
+template:
+  - light:
+      - name: Lamp with wall switch
+        unique_id: lamp_with_wall_switch
+        availability: "{{ has_value('light.wall_switch') }}"
+        state: "{{ is_state('light.wall_switch', 'on') and not is_state('light.lamp', 'off') }}"
+        level: "{{ state_attr('light.lamp', 'brightness') }}"
+        temperature_kelvin: "{{ state_attr('light.lamp', 'color_temp_kelvin') }}"
+        min_kelvin: 2700
+        max_kelvin: 6500
+        turn_off:  # by radio; by relay only if the ESP32 is offline
+          - action: light.turn_off
+            target:
+              entity_id: "{{ 'light.lamp' if has_value('light.lamp') else 'light.wall_switch' }}"
+        turn_on: &turn_on
+          - variables:
+              level: "{{ brightness | default(none) }}"
+              kelvin: "{{ color_temp_kelvin | default(none) }}"
+          - if: "{{ not is_state('light.wall_switch', 'on') }}"
+            then:
+              - action: light.turn_on
+                target: {entity_id: light.wall_switch}
+              - wait_template: "{{ is_state('light.wall_switch', 'on') }}"
+                timeout: 5
+                continue_on_timeout: false
+              - delay: {milliseconds: 1500}  # the lamp has to start before it can receive
+          - action: light.turn_on
+            target: {entity_id: light.lamp}
+            data: >-
+              {% set brightness = {'brightness': level | int} if level is not none else {} %}
+              {% set color = {'color_temp_kelvin': kelvin | int} if kelvin is not none else {} %}
+              {{ dict(brightness, **color) }}
+        set_level: *turn_on
+        set_temperature: *turn_on
+
+automation:
+  # The lamp is always on when its power returns, even if it was switched off by radio before
+  - id: lamp_follows_wall_switch
+    alias: Lamp follows wall switch
+    triggers:
+      - trigger: state
+        entity_id: light.wall_switch
+        from: "off"
+        to: "on"
+    actions:
+      - delay: {milliseconds: 1500}
+      - condition: state
+        entity_id: light.lamp
+        state: "off"
+      - action: light.turn_on
+        target: {entity_id: light.lamp}
+    mode: restart

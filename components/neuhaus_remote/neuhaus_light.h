@@ -52,10 +52,14 @@ class NeuhausLight : public light::LightOutput, public Component {
 
   bool on_{false}, target_on_{false};
   Values now_{}, target_{};
+  bool requested_on_{false};
+  Values requested_{};  // the last command as it came in, to recognize the repeated calls of a transition
   Values before_night_{};
-  int extra_level_{0}, extra_color_{0};  // steps beyond the end of the range, to remove any drift
-  bool first_state_{true};               // the state restored at boot is taken over, not sent
-  bool own_update_{false};               // the next write_state() is our own report
+  int extra_level_{0}, extra_color_{0};             // steps beyond the end of the range, to remove any drift
+  bool level_synced_{false}, color_synced_{false};  // unknown after boot, until an end of the range was reached
+  bool first_state_{true};                          // the state restored at boot is taken over, not sent
+  bool own_update_{false};                          // the next write_state() is our own report
+  bool in_transition_{false};
   bool send_power_{false}, report_{false};
   bool night_{false}, leave_night_{false};
 };

@@ -39,6 +39,7 @@ light::LightTraits NeuhausLight::get_traits() {
 void NeuhausLight::write_state(light::LightState *state) {
   if (this->own_update_) {
     this->own_update_ = false;
+    this->in_transition_ = false;
     return;
   }
   const auto &values = state->remote_values;
@@ -46,6 +47,15 @@ void NeuhausLight::write_state(light::LightState *state) {
   Values wanted;
   wanted.level = this->clamp_(lroundf((values.get_brightness() - 0.01f) / 0.99f * this->steps_));
   wanted.color = this->has_color_() ? this->to_color_(values.get_color_temperature()) : this->target_.color;
+
+  // During a transition ESPHome repeats the same command in every loop
+  const bool continued = this->in_transition_ && on == this->requested_on_ && wanted.level == this->requested_.level &&
+                         wanted.color == this->requested_.color;
+  this->in_transition_ = state->is_transformer_active();
+  this->requested_on_ = on;
+  this->requested_ = wanted;
+  if (continued)
+    return;
 
   if (this->first_state_) {
     this->first_state_ = false;
@@ -55,9 +65,9 @@ void NeuhausLight::write_state(light::LightState *state) {
   }
 
   // The same command again: send the power key again, because the assumed state may be wrong
-  const bool same =
+  const bool repeated =
       on == this->target_on_ && wanted.level == this->target_.level && wanted.color == this->target_.color;
-  if (on != this->target_on_ || same)
+  if (on != this->target_on_ || repeated)
     this->send_power_ = true;
   this->target_on_ = on;
   if (!on)
@@ -73,11 +83,21 @@ void NeuhausLight::write_state(light::LightState *state) {
       wanted.color = this->before_night_.color;
     this->report_ = true;
   }
-  auto at_end = [this](int value) { return value == 0 || value == this->steps_; };
-  if (wanted.level != this->target_.level)
-    this->extra_level_ = at_end(wanted.level) ? EXTRA_STEPS : 0;
-  if (wanted.color != this->target_.color)
-    this->extra_color_ = this->color_keys_.empty() && at_end(wanted.color) ? EXTRA_STEPS : 0;
+  // The ends of the range are the only positions that are certain. Go there with a few extra steps, or with the whole
+  // range if the position is unknown or the user asks for the same end again.
+  auto extra_steps = [this, repeated](int value, int old_value, bool synced) {
+    if (value != 0 && value != this->steps_)
+      return 0;
+    if (repeated || !synced)
+      return this->steps_;
+    return value != old_value ? EXTRA_STEPS : 0;
+  };
+  this->extra_level_ = extra_steps(wanted.level, this->target_.level, this->level_synced_);
+  if (this->color_keys_.empty()) {
+    this->extra_color_ = this->has_color_() ? extra_steps(wanted.color, this->target_.color, this->color_synced_) : 0;
+  } else {  // a color key is exact, sending it once more is enough
+    this->extra_color_ = wanted.color == this->target_.color && (repeated || !this->color_synced_) ? 1 : 0;
+  }
   this->target_ = wanted;
 }
 
@@ -115,17 +135,26 @@ void NeuhausLight::loop() {
       up = this->target_.level > this->now_.level;
       this->now_.level += up ? 1 : -1;
     } else {
-      this->extra_level_--;
+      this->level_synced_ = --this->extra_level_ == 0;
     }
     this->remote_->send(up ? "PLUS" : "MINUS", STEP_MS);
     return;
   }
 
   // A color key is exact and immediate. Use it if it hits the target or saves steps.
+  if (color_key != nullptr && this->extra_color_ > 0 && this->now_.color == this->target_.color) {
+    this->extra_color_ = 0;
+    if (color_key->color == this->target_.color) {
+      this->color_synced_ = true;
+      this->remote_->send(color_key->key, KEY_MS);
+    }
+    return;
+  }
   if (color_key != nullptr && this->now_.color != this->target_.color) {
     const int steps_after = std::abs(color_key->color - this->target_.color);
     if (steps_after == 0 || steps_after + 1 < std::abs(this->now_.color - this->target_.color)) {
       this->now_.color = color_key->color;
+      this->color_synced_ = true;
       this->remote_->send(color_key->key, KEY_MS);
       return;
     }
@@ -136,7 +165,7 @@ void NeuhausLight::loop() {
       up = this->target_.color > this->now_.color;
       this->now_.color += up ? 1 : -1;
     } else {
-      this->extra_color_--;
+      this->color_synced_ = --this->extra_color_ == 0;
     }
     this->remote_->send(up ? "WARMER" : "COLDER", STEP_MS);
   }

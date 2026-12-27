@@ -23,7 +23,8 @@ static std::mt19937 rng(1);
 
 // Receiver listens 70 ms per channel; the remote sends every 21 ms on each. Every third frame has a bit error;
 // `bad`: every frame has 1 to 3.
-static uint32_t hold(Learner &l, int remote, int key, uint32_t t, uint32_t ms, int only_ch = -1, bool bad = false) {
+static uint32_t hold(Learner &l, int remote, int key, uint32_t t, uint32_t ms, int only_ch = -1, bool bad = false,
+                     bool perfect = false) {
   uint32_t end = t + ms;
   for (int n = 0; t < end; t += 21, n++) {
     int ch = (t / 70) % CHANNELS;
@@ -31,7 +32,7 @@ static uint32_t hold(Learner &l, int remote, int key, uint32_t t, uint32_t ms, i
       continue;
     uint8_t f[FRAME_LEN];
     frame(remote, key, ch, f);
-    for (int e = bad ? 1 + rng() % 3 : n % 3 == 0; e > 0; e--)
+    for (int e = perfect ? 0 : bad ? 1 + rng() % 3 : n % 3 == 0; e > 0; e--)
       f[rng() % FRAME_LEN] ^= 1 << (rng() % 8);
     l.add(ch, f, t);
   }
@@ -100,6 +101,33 @@ int main() {
       }
     }
     CHECK(ok >= 190);
+  }
+  {  // two short presses in a row: never a mix of both
+    int learned = 0;
+    for (uint32_t start = 0; start < 210; start += 14) {
+      for (uint32_t first = 20; first <= 500; first += 20) {
+        for (uint32_t pause : {30, 200, 500, 900}) {
+          for (uint32_t second = 20; second <= 500; second += 20) {
+            Learner l;
+            uint32_t t = hold(l, 0, 0, 2100 + start, first, -1, false, true);
+            t = hold(l, 0, 1, t + pause, second, -1, false, true);
+            if (!wait(l, t, r) || r.status != Learned::OK)
+              continue;
+            learned++;
+            int matches[2] = {};
+            for (int key = 0; key < 2; key++) {
+              for (int ch = 0; ch < CHANNELS; ch++) {
+                uint8_t f[FRAME_LEN];
+                frame(0, key, ch, f);
+                matches[key] += memcmp(r.body[ch], f + ADDRESS_LEN, BODY_LEN) == 0;
+              }
+            }
+            CHECK(matches[0] == CHANNELS || matches[1] == CHANNELS);
+          }
+        }
+      }
+    }
+    CHECK(learned > 0);
   }
   {  // two keys without a pause
     Learner l;

@@ -30,6 +30,10 @@ CASES = {
     "unquoted ON and OFF": (LAMP.replace('"ON":', "ON:").replace('"OFF":', "OFF:"), VALID),
     "missing key": (LAMP.replace('"PLUS":', '"KEY_3":'), "needs these keys in remote 'my_remote': PLUS"),
     "WARMER without COLDER": (without(LAMP, "COLDER"), "needs these keys in remote 'my_remote': COLDER"),
+    "night_exit without its key": (
+        LAMP.replace("    # night_exit: BOTH", "    night_exit: BOTH"),
+        "needs these keys in remote 'my_remote': BOTH",
+    ),
     "code too short": (re.sub(r'("ON": ")..', r"\1", LAMP), "Expected 60 hex digits"),
     "address too short": (re.sub(r'(address: ")..', r"\1", LAMP), "Expected 12 hex digits"),
     "cold and warm swapped": (LAMP.replace("2700 K", "7000 K"), "must be colder"),

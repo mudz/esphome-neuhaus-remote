@@ -39,7 +39,7 @@ remote, so it does not have to be paired itself.
 
 There is no known checksum, and reception is rarely perfect: at -65 to -75 dBm only about one frame in four
 arrived without a bit error. Two different keys of a remote differ in at least 19 of 128 bits. Learn mode therefore
-collects all frames within 6 bits of each other, takes the majority for each bit, and needs at least 3 frames on each
+collects all frames within 6 bits of each other, takes the majority for each bit, and needs at least 5 frames on each
 channel.
 
 ## Behavior of the lamps
