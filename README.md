@@ -41,7 +41,7 @@ Both work. Other models may use a different radio. Learn mode only receives, so 
 ## Hardware
 
 - ESP32-C6-DevKitC-1 (N8)
-- CC2500 radio board **S075** with amplifier (PA+LNA) and SMA socket
+- CC2500 radio board **S075** with amplifier (PA+LNA) and SMA socket. If it comes without pins, you have to solder them on
 - 2.4 GHz antenna with SMA plug
 - 8 jumper wires, USB-C cable and power supply
 - Optional: [3D-printed case](#case)
@@ -71,32 +71,65 @@ The diagram does not show the real position of the pins, follow the labels on th
 
 ## Getting started
 
-You need [ESPHome](https://esphome.io) 2026.10 or newer, and a lamp that is already paired with its original remote.
+You need:
+
+- a lamp that is already paired with its original remote and reacts to it
+- [ESPHome](https://esphome.io/guides/getting_started_hassio/) 2026.10 or newer, either as the app in Home Assistant or on
+  your computer
+
+There are two steps: first the ESP32 learns your remote, then it gets a second configuration for the lamp.
 
 ### 1. Learn your remote
 
-1. Copy [`learn.yaml`](examples/learn.yaml), and [`secrets.example.yaml`](examples/secrets.example.yaml) as
-   `secrets.yaml` with your own values.
-2. Connect the USB-C port labeled **USB** (not **UART**), flash the ESP32 and keep the log open:
+1. Create a new device in ESPHome with the content of [`learn.yaml`](examples/learn.yaml). Add the values from
+   [`secrets.example.yaml`](examples/secrets.example.yaml) to your ESPHome secrets and fill in your own.
+2. Connect the USB-C port labeled **USB** (not **UART**) and install it. On the command line:
    ```bash
    esphome run learn.yaml
    ```
-3. Hold each key of the original remote for **2 seconds**, 1 to 2 m from the antenna. Wait for the result after each key
-   and **note the order**:
+3. Add the new device to Home Assistant and open its log in ESPHome. It should say `CC2500 ok` and `Learn mode is on`. Lines
+   with `RX` are normal, they show everything the radio receives.
+4. Hold each key of the original remote for **2 seconds**, 1 to 2 m from the antenna. Wait for the result before the next
+   key, and **write down the order**, for example: 1 on, 2 off, 3 brighter, 4 darker, 5 warmer, 6 colder.
    ```text
    KEY_1 learned (26/29/27 frames). Next key.
    KEY_2 learned (18/26/29 frames). Next key.
    ```
-4. Add the device to Home Assistant, if you have not yet, and press **Learn finish**. The log now shows your remote as text to copy.
+   The lamp reacts too, that is normal.
+5. Press **Learn finish** on the device page in Home Assistant. The log now shows your remote:
+   ```text
+     remotes:
+       - id: my_remote
+         address: "0123456789AB"
+         keys:
+           "KEY_1": "38B4E652E44D..."
+           "KEY_2": "2B902F8911E8..."
+   ```
+   Copy these lines, without the time and `[neuhaus_remote]` in front of them. They are lost when the ESP32 restarts.
 
 ### 2. Set up the lamp
 
-1. Copy [`lamp.yaml`](examples/lamp.yaml) and replace the made-up `remotes:` block with yours.
-2. Rename the `KEY_n` lines. The light needs `ON`, `OFF`, `PLUS` and `MINUS`, and for color temperature also `WARMER` and
-   `COLDER`. See [key names](docs/configuration.md#key-names).
-3. Count the key presses from darkest to brightest and set `steps`.
+1. Replace the configuration of the device with the content of [`lamp.yaml`](examples/lamp.yaml).
+2. Replace the made-up `remotes:` block with yours, and give the keys their names in the order you wrote down:
+   ```yaml
+   neuhaus_remote:
+     # the lines with the pins stay as they are
+     remotes:
+       - id: my_remote
+         address: "0123456789AB"
+         keys:
+           "ON": "38B4E652E44D..."   # was KEY_1
+           "OFF": "2B902F8911E8..."  # was KEY_2
+   ```
+   The light needs `ON`, `OFF`, `PLUS` (brighter) and `MINUS` (darker), and for color temperature also `WARMER` and
+   `COLDER`. See [key names](docs/configuration.md#key-names) for the others.
+3. Set `steps`: dim the lamp to its darkest with the original remote, then count the short presses until it no longer gets
+   brighter.
 4. Optional: turn on the commented lines for color keys, night light and other buttons, if your remote has them.
-5. Flash it. Set the light once to 100 % and once to the warmest color, so the lamp and Home Assistant agree.
+5. Install it again, now also possible over Wi-Fi. Set the light once to 100 % and once to the warmest color, so the lamp
+   and Home Assistant agree.
+
+If something does not work, see [Troubleshooting](docs/troubleshooting.md).
 
 > [!IMPORTANT]
 > **Keep your codes private.** The lamps have no protection: anyone in radio range who has the codes can switch them.
@@ -131,8 +164,13 @@ project learns them. [More about the protocol](docs/protocol.md)
 
 <img src="docs/images/case.png" alt="Case with both boards" width="500">
 
-The [case](hardware/case/case.stl) holds both boards with their jumper wires. It hangs on two screws or lies flat, and was
-printed in PLA. The source is [`case.scad`](hardware/case/case.scad) (OpenSCAD).
+The [case](hardware/case/case.stl) holds both boards with their jumper wires, and was printed in PLA. To assemble it:
+
+1. Put both boards in with the chips facing **down**, so the wires point up to the lid.
+2. The USB port labeled **USB** goes to the opening, the antenna socket through the round hole.
+3. Press the lid on until it snaps in, then screw on the antenna.
+
+It lies flat or hangs on two screws. The source is [`case.scad`](hardware/case/case.scad) (OpenSCAD).
 
 ## Contributing
 
