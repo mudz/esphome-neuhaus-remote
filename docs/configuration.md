@@ -1,0 +1,89 @@
+# Configuration
+
+Complete examples: [`learn.yaml`](../examples/learn.yaml) and [`lamp.yaml`](../examples/lamp.yaml).
+
+## Component
+
+```yaml
+external_components:
+  - source: github://mudz/esphome-neuhaus-remote@main
+    components: [neuhaus_remote]
+
+neuhaus_remote:
+  cs_pin: GPIO23
+  pa_en_pin: GPIO18
+  lna_en_pin: GPIO19
+  remotes:
+    - id: my_remote
+      address: "..."  # from learn mode
+      keys:
+        "ON": "..."
+        "OFF": "..."
+```
+
+| Option | Default | Description |
+|---|---|---|
+| `cs_pin` | required | Chip select of the CC2500 (CSN) |
+| `pa_en_pin` | required | Switches the amplifier for sending (PAEN) |
+| `lna_en_pin` | required | Switches the amplifier for receiving (LNEN) |
+| `tx_power` | `0xC6` | Power value of the CC2500 (PATABLE), before the amplifier of the board. `0xC6` is -12 dBm. Stay within the radio rules of your country |
+| `remotes` | empty | Learned remotes, see below. Without any, learn mode starts by itself |
+
+### `remotes`
+
+| Option | Description |
+|---|---|
+| `id` | Required, name for the light and the actions |
+| `address` | Required, 12 hex digits from learn mode |
+| `keys` | Required, one line per key: name and 60 hex digits from learn mode |
+| `on_key` | Automation when the original remote is used, once per key press. `x` is the key name |
+
+One transmitter can control several lamps: add one entry per remote.
+
+### Key names
+
+The light uses these names. All others are free, up to 24 letters, digits and `_`.
+
+| Name | Key | Note |
+|---|---|---|
+| `ON`, `OFF` | power | required |
+| `PLUS`, `MINUS` | brighter, darker | required |
+| `WARMER`, `COLDER` | color temperature | both or none |
+| `NIGHT` | night light | optional, the light then shows lowest brightness and warmest color |
+
+## Light
+
+```yaml
+light:
+  - platform: neuhaus_remote
+    name: "Lamp"
+    remote: my_remote
+    steps: 14
+```
+
+| Option | Default | Description |
+|---|---|---|
+| `remote` | required | `id` of the remote |
+| `steps` | required | Number of steps from darkest to brightest. The same number is used for color |
+| `cold_white_color_temperature` | `6500 K` | Coldest color |
+| `warm_white_color_temperature` | `2700 K` | Warmest color |
+| `color_keys` | empty | Keys that jump to a fixed color, for example `K3000: 3000 K`. Used where they are faster than steps |
+| `night_exit` | none | Key that brings the normal light back after `NIGHT` |
+
+All options of the [ESPHome light](https://esphome.io/components/light/) work too. Recommended: `default_transition_length: 0s`.
+
+## Actions
+
+```yaml
+on_press:
+  - neuhaus_remote.press:
+      id: my_remote
+      key: TIMER
+      hold: 300ms
+```
+
+| Action | Description |
+|---|---|
+| `neuhaus_remote.press` | Sends a key. `hold` is 300 ms by default and 2 s at most. The light counts it as **one** step, so use 200 ms for `PLUS`, `MINUS`, `WARMER` and `COLDER` |
+| `neuhaus_remote.learn_start` | Starts learn mode. Until it ends, the original remote is not followed |
+| `neuhaus_remote.learn_finish` | Prints the learned remote in the log and ends learn mode |

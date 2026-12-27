@@ -1,0 +1,46 @@
+name: Problem
+description: Something does not work as described
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Please look at the [troubleshooting page](https://github.com/mudz/esphome-neuhaus-remote/blob/main/docs/troubleshooting.md) first.
+
+        **Remove the address and key codes of your remote** from logs and configurations, also from lines with `RX`.
+  - type: textarea
+    id: problem
+    attributes:
+      label: What happens, and what did you expect?
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: ESPHome version
+    validations:
+      required: true
+  - type: input
+    id: hardware
+    attributes:
+      label: Hardware
+      description: ESP32 board, radio board, lamp and remote
+    validations:
+      required: true
+  - type: textarea
+    id: config
+    attributes:
+      label: Configuration without codes and passwords
+      render: yaml
+  - type: textarea
+    id: log
+    attributes:
+      label: Log without codes
+      render: text
+  - type: checkboxes
+    id: private
+    attributes:
+      label: Private data
+      options:
+        - label: I removed the address, key codes and passwords
+          required: true

@@ -6,7 +6,13 @@
 using namespace esphome::neuhaus_remote;
 
 static int failed = 0;
-#define CHECK(x) do { if (!(x)) { printf("FAILED line %d: %s\n", __LINE__, #x); failed++; } } while (0)
+#define CHECK(x)                                    \
+  do {                                              \
+    if (!(x)) {                                     \
+      printf("FAILED line %d: %s\n", __LINE__, #x); \
+      failed++;                                     \
+    }                                               \
+  } while (0)
 
 // Made-up codes: remote and key number spread over the bytes
 static void frame(int remote, int key, int ch, uint8_t *f) {
@@ -21,69 +27,106 @@ static uint32_t hold(Learner &l, int remote, int key, uint32_t t, uint32_t ms, i
   uint32_t end = t + ms;
   for (int n = 0; t < end; t += 21, n++) {
     int ch = (t / 70) % CHANNELS;
-    if (only_ch >= 0 && ch != only_ch) continue;
+    if (only_ch >= 0 && ch != only_ch)
+      continue;
     uint8_t f[FRAME_LEN];
     frame(remote, key, ch, f);
-    for (int e = bad ? 1 + rng() % 3 : n % 3 == 0; e > 0; e--) f[rng() % FRAME_LEN] ^= 1 << (rng() % 8);
+    for (int e = bad ? 1 + rng() % 3 : n % 3 == 0; e > 0; e--)
+      f[rng() % FRAME_LEN] ^= 1 << (rng() % 8);
     l.add(ch, f, t);
   }
   return end;
 }
 static bool wait(Learner &l, uint32_t &t, Learned &r) {
   for (uint32_t end = t + 3000; t < end; t += 10)
-    if (l.poll(t, &r)) return true;
+    if (l.poll(t, &r))
+      return true;
   return false;
 }
 
 int main() {
   Learned r;
   {  // two keys, then the first one again
-    Learner l; uint32_t t = 1000;
-    t = hold(l, 0, 0, t, 2000); CHECK(wait(l, t, r)); CHECK(r.status == Learned::OK && r.index == 0);
+    Learner l;
+    uint32_t t = 1000;
+    t = hold(l, 0, 0, t, 2000);
+    CHECK(wait(l, t, r));
+    CHECK(r.status == Learned::OK && r.index == 0);
     for (int ch = 0; ch < CHANNELS; ch++) {
-      uint8_t f[FRAME_LEN]; frame(0, 0, ch, f);
-      CHECK(memcmp(r.address, f, ADDRESS_LEN) == 0); CHECK(memcmp(r.body[ch], f + ADDRESS_LEN, BODY_LEN) == 0);
+      uint8_t f[FRAME_LEN];
+      frame(0, 0, ch, f);
+      CHECK(memcmp(r.address, f, ADDRESS_LEN) == 0);
+      CHECK(memcmp(r.body[ch], f + ADDRESS_LEN, BODY_LEN) == 0);
     }
-    t = hold(l, 0, 1, t, 2000); CHECK(wait(l, t, r)); CHECK(r.status == Learned::OK && r.index == 1);
-    t = hold(l, 0, 0, t, 2000); CHECK(wait(l, t, r)); CHECK(r.status == Learned::DUPLICATE && r.index == 0);
-    t = hold(l, 1, 2, t, 2000); CHECK(wait(l, t, r)); CHECK(r.status == Learned::OTHER_REMOTE);
+    t = hold(l, 0, 1, t, 2000);
+    CHECK(wait(l, t, r));
+    CHECK(r.status == Learned::OK && r.index == 1);
+    t = hold(l, 0, 0, t, 2000);
+    CHECK(wait(l, t, r));
+    CHECK(r.status == Learned::DUPLICATE && r.index == 0);
+    t = hold(l, 1, 2, t, 2000);
+    CHECK(wait(l, t, r));
+    CHECK(r.status == Learned::OTHER_REMOTE);
     CHECK(l.keys().size() == 2);
-    l.reset(); CHECK(l.keys().empty());
+    l.reset();
+    CHECK(l.keys().empty());
   }
   {  // held too short, or one channel only
-    Learner l; uint32_t t = 0;
-    t = hold(l, 0, 0, t, 180); if (wait(l, t, r)) CHECK(r.status == Learned::INCOMPLETE);
-    t = hold(l, 0, 0, t, 3000, 1); CHECK(wait(l, t, r)); CHECK(r.status == Learned::INCOMPLETE);
+    Learner l;
+    uint32_t t = 0;
+    t = hold(l, 0, 0, t, 180);
+    if (wait(l, t, r))
+      CHECK(r.status == Learned::INCOMPLETE);
+    t = hold(l, 0, 0, t, 3000, 1);
+    CHECK(wait(l, t, r));
+    CHECK(r.status == Learned::INCOMPLETE);
     CHECK(l.keys().empty());
   }
   {  // weak signal: no frame without errors, the code must still be exact
     int ok = 0;
     for (int i = 0; i < 200; i++) {
-      Learner l; uint32_t t = 0;
-      t = hold(l, 0, i % 12, t, 2000, -1, true); CHECK(wait(l, t, r));
-      if (r.status != Learned::OK) continue;
+      Learner l;
+      uint32_t t = 0;
+      t = hold(l, 0, i % 12, t, 2000, -1, true);
+      CHECK(wait(l, t, r));
+      if (r.status != Learned::OK)
+        continue;
       ok++;
       for (int ch = 0; ch < CHANNELS; ch++) {
-        uint8_t f[FRAME_LEN]; frame(0, i % 12, ch, f);
-        CHECK(memcmp(r.address, f, ADDRESS_LEN) == 0); CHECK(memcmp(r.body[ch], f + ADDRESS_LEN, BODY_LEN) == 0);
+        uint8_t f[FRAME_LEN];
+        frame(0, i % 12, ch, f);
+        CHECK(memcmp(r.address, f, ADDRESS_LEN) == 0);
+        CHECK(memcmp(r.body[ch], f + ADDRESS_LEN, BODY_LEN) == 0);
       }
     }
     CHECK(ok >= 190);
   }
   {  // two keys without a pause
-    Learner l; uint32_t t = 0;
-    t = hold(l, 0, 0, t, 1500); t = hold(l, 0, 1, t, 1500);
-    CHECK(wait(l, t, r)); CHECK(r.status == Learned::UNCLEAR); CHECK(l.keys().empty());
+    Learner l;
+    uint32_t t = 0;
+    t = hold(l, 0, 0, t, 1500);
+    t = hold(l, 0, 1, t, 1500);
+    CHECK(wait(l, t, r));
+    CHECK(r.status == Learned::UNCLEAR);
+    CHECK(l.keys().empty());
   }
   {  // a minute of noise and a bare carrier: nothing; then a key is still learned, across the 49-day rollover
-    Learner l; uint32_t t = 0u - 60000u;
-    uint8_t f[FRAME_LEN], flat[FRAME_LEN]; memset(flat, 0xFF, sizeof(flat));
+    Learner l;
+    uint32_t t = 0u - 60000u;
+    uint8_t f[FRAME_LEN], flat[FRAME_LEN];
+    memset(flat, 0xFF, sizeof(flat));
     for (int i = 0; i < 6000; i++, t += 10) {
-      for (auto &b : f) b = rng();
-      l.add(i % 3, f, t); l.add(i % 3, flat, t); CHECK(!l.poll(t, &r));
+      for (auto &b : f)
+        b = rng();
+      l.add(i % 3, f, t);
+      l.add(i % 3, flat, t);
+      CHECK(!l.poll(t, &r));
     }
-    t = hold(l, 0, 3, t, 2000); CHECK(wait(l, t, r)); CHECK(r.status == Learned::OK);
+    t = hold(l, 0, 3, t, 2000);
+    CHECK(wait(l, t, r));
+    CHECK(r.status == Learned::OK);
   }
-  if (failed == 0) puts("all learner tests passed");
+  if (failed == 0)
+    puts("all learner tests passed");
   return failed != 0;
 }

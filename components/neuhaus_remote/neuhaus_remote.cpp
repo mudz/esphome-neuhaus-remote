@@ -16,7 +16,16 @@ static const uint32_t PERIOD_US = 21140;  // the original repeats a frame this o
 static const uint32_t STEP_MS = 200;      // the lamp makes one step per 200 ms while a key is held
 static const uint32_t DWELL_MS = 70;      // listening time per channel, about three periods
 
-enum : uint8_t { SRES = 0x30, SRX = 0x34, STX = 0x35, SIDLE = 0x36, SFRX = 0x3A, SFTX = 0x3B, PATABLE = 0x3E, FIFO = 0x3F };
+enum : uint8_t {
+  SRES = 0x30,
+  SRX = 0x34,
+  STX = 0x35,
+  SIDLE = 0x36,
+  SFRX = 0x3A,
+  SFTX = 0x3B,
+  PATABLE = 0x3E,
+  FIFO = 0x3F
+};
 enum : uint8_t { PARTNUM = 0xF0, VERSION = 0xF1, MARCSTATE = 0xF5, TXBYTES = 0xFA, RXBYTES = 0xFB };
 
 static std::string to_hex(const uint8_t *data, size_t len) {
@@ -132,8 +141,10 @@ void NeuhausRadio::setup() {
 void NeuhausRadio::dump_config() {
   ESP_LOGCONFIG(TAG, "Neuhaus remote:");
   if (!this->ok_) {
-    ESP_LOGE(TAG, "  CC2500 not found: part 0x%02X (should be 0x80), version 0x%02X (should be 0x03), %d registers wrong. "
-                  "Check the wiring and the 3.3 V supply", this->part_, this->version_, this->bad_registers_);
+    ESP_LOGE(TAG,
+             "  CC2500 not found: part 0x%02X (should be 0x80), version 0x%02X (should be 0x03), %d registers wrong. "
+             "Check the wiring and the 3.3 V supply",
+             this->part_, this->version_, this->bad_registers_);
     return;
   }
   ESP_LOGCONFIG(TAG, "  CC2500 ok, TX power 0x%02X", this->power_);

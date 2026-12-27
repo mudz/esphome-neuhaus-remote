@@ -1,25 +1,55 @@
-# ESPHome remote for Neuhaus 2.4 GHz lamps
+# ESPHome Neuhaus Remote
 
-![The finished transmitter in its printed case](docs/transmitter.jpg)
+[![CI](https://github.com/mudz/esphome-neuhaus-remote/actions/workflows/ci.yml/badge.svg)](https://github.com/mudz/esphome-neuhaus-remote/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![ESPHome](https://img.shields.io/badge/ESPHome-2026.10%2B-black.svg)](https://esphome.io)
 
-Control a Neuhaus lamp that only has a 2.4 GHz remote from Home Assistant: on/off, brightness and color temperature.
-An ESP32 with a small radio board learns the keys of **your** remote and then sends them itself. The lamp is not opened,
-and the original remote keeps working. If you use it, the light in Home Assistant follows.
+Control Neuhaus lamps that only have a 2.4 GHz remote from Home Assistant. An ESP32 with a small radio board learns the
+keys of your remote and then sends them itself. You do not have to open the lamp.
 
-> **Unofficial project, not connected to Neuhaus.** Tested with two remotes and their two lamps only: a PURE Clipse
-> pendant (remote type E0040155) and a chandelier with a similar remote that has fixed color keys. Other models may
-> use a different radio. Learn mode only receives, so you can find out before you send anything.
+![The finished transmitter in its 3D-printed case](docs/images/transmitter.jpg)
 
-## Parts
+- **On/off, brightness and color temperature** as a normal light in Home Assistant
+- **Learn mode** for your own remote, no special measuring equipment needed
+- **The original remote keeps working**, and Home Assistant follows it
+- **Local only**, no cloud and no account
+
+> [!NOTE]
+> This is an unofficial project and not connected to Neuhaus.
+
+## How it works
+
+```mermaid
+flowchart LR
+    HA[Home Assistant] <-- Wi-Fi --> ESP[ESP32-C6]
+    ESP <-- SPI --> CC[CC2500 radio]
+    CC -- 2.4 GHz --> L[Lamp]
+    R[Original remote] -- 2.4 GHz --> L
+    R -- 2.4 GHz --> CC
+```
+
+## Tested lamps
+
+| Lamp | Remote | Works |
+|---|---|---|
+| Paul Neuhaus PURE Clipse (pendant, upper and lower light) | E0040155 | yes |
+| Neuhaus chandelier, model unknown | same layout, with keys for 2200, 3000, 4000 and 5000 K | yes |
+
+Other models may use a different radio. Learn mode only receives, so you can safely find out. Please
+[report your result](https://github.com/mudz/esphome-neuhaus-remote/issues/new/choose), whether it works or not.
+
+## Hardware
 
 - ESP32-C6-DevKitC-1 (N8)
-- CC2500 radio board **S075** with amplifier (PA+LNA) and SMA socket, plus a 2.4 GHz antenna
+- CC2500 radio board **S075** with amplifier (PA+LNA) and SMA socket
+- 2.4 GHz antenna with SMA plug
 - 8 jumper wires, USB-C cable and power supply
-- Optional: 3D-printed [case](case/)
+- Optional: [3D-printed case](#case)
 
-## Wiring
+![Wiring diagram](docs/images/wiring.svg)
 
-**The radio board needs 3.3 V. Never connect it to 5 V.** Screw the antenna on before you power it.
+<details>
+<summary>Wiring as a table</summary>
 
 | S075 | ESP32-C6 |
 |---|---|
@@ -32,97 +62,80 @@ and the original remote keeps working. If you use it, the light in Home Assistan
 | PAEN | GPIO18 |
 | LNEN | GPIO19 |
 
-GDO0 and GDO2 stay free.
+</details>
 
-## Step 1: learn your remote
+The diagram does not show the real position of the pins, follow the labels on the boards. GDO0 and GDO2 stay free.
 
-The lamp must already be paired with its original remote and react to it. The ESP32 copies that remote, so it needs no
-pairing of its own. If you ever change the remote, learn the new one again.
+> [!WARNING]
+> The radio board needs **3.3 V**. Never connect it to 5 V. Screw the antenna on before you power it.
 
-1. Copy [`examples/1-learn.yaml`](examples/1-learn.yaml), and [`secrets.example.yaml`](examples/secrets.example.yaml)
-   as `secrets.yaml` with your own values.
-2. Flash it over USB and keep the log open: `esphome run 1-learn.yaml`
-3. Hold each key of the original remote for **2 seconds**, 1 to 2 m from the antenna. Wait for the result in the log and
-   **note the order**:
+## Getting started
+
+You need [ESPHome](https://esphome.io) 2026.10 or newer, and a lamp that is already paired with its original remote.
+
+### 1. Learn your remote
+
+1. Copy [`learn.yaml`](examples/learn.yaml), and [`secrets.example.yaml`](examples/secrets.example.yaml) as
+   `secrets.yaml` with your own values.
+2. Flash it over USB and keep the log open:
+   ```bash
+   esphome run learn.yaml
    ```
-   KEY_1 learned (17/17/17 frames). Next key.
-   KEY_2 learned (7/12/13 frames). Next key.
+3. Hold each key of the original remote for **2 seconds**, 1 to 2 m from the antenna. Wait for the result after each key
+   and **note the order**:
+   ```text
+   KEY_1 learned (26/29/27 frames). Next key.
+   KEY_2 learned (18/26/29 frames). Next key.
    ```
-4. Press **Learn finish** in Home Assistant. The log shows your remote as text to copy.
+4. Add the device to Home Assistant and press **Learn finish**. The log now shows your remote as text to copy.
 
-Nothing learned at all? Then your remote probably uses a different radio.
+### 2. Set up the lamp
 
-## Step 2: use the lamp
-
-1. Copy [`examples/2-lamp.yaml`](examples/2-lamp.yaml) and replace the made-up `remotes:` block with yours.
-2. Rename the `KEY_n` lines. The light needs `ON`, `OFF`, `PLUS` and `MINUS`. For color temperature it also needs
-   `WARMER` and `COLDER`, and `NIGHT` is understood too. All other names are free.
+1. Copy [`lamp.yaml`](examples/lamp.yaml) and replace the made-up `remotes:` block with yours.
+2. Rename the `KEY_n` lines. The light needs `ON`, `OFF`, `PLUS` and `MINUS`, and for color temperature also `WARMER` and
+   `COLDER`. See [key names](docs/configuration.md#key-names).
 3. Count the key presses from darkest to brightest and set `steps`.
-4. Flash it. Move the light once to 100 % and once to the warmest color, so lamp and Home Assistant agree.
+4. Flash it. Set the light once to 100 % and once to the warmest color, so the lamp and Home Assistant agree.
 
-**Keep your codes private.** The lamps have no protection: anyone in radio range who has the codes can switch them.
-Do not post them in issues.
+> [!IMPORTANT]
+> **Keep your codes private.** The lamps have no protection: anyone in radio range who has the codes can switch them.
+> Do not post them in issues.
 
-## Options
+## Documentation
 
-### `neuhaus_remote:`
-
-| Option | |
+| Page | Content |
 |---|---|
-| `cs_pin`, `pa_en_pin`, `lna_en_pin` | Required, see wiring |
-| `tx_power` | CC2500 power value before the board's amplifier, default `0xC6` (-12 dBm). Stay within the radio rules of your country |
-| `remotes` | List of learned remotes: `id`, `address`, `keys`, and `on_key` (automation when the original remote is used, `x` is the key name) |
-
-### `light:` with `platform: neuhaus_remote`
-
-| Option | |
-|---|---|
-| `remote` | Required, `id` of the remote |
-| `steps` | Required, number of steps from darkest to brightest. The same number is used for color |
-| `cold_white_color_temperature`, `warm_white_color_temperature` | Both ends of the color range, default 6500 K and 2700 K |
-| `color_keys` | Keys for fixed colors, for example `K3000: 3000 K` |
-| `night_exit` | Key that brings the normal light back after `NIGHT` |
-
-### Actions
-
-- `neuhaus_remote.press`: `id`, `key` and `hold` (default 300 ms). One brightness step is 200 ms.
-- `neuhaus_remote.learn_start` and `neuhaus_remote.learn_finish`
-
-## Good to know
-
-- **The lamp reports nothing.** Home Assistant shows what was sent or heard. If they no longer match, set the light to
-  1 % or 100 % once.
-- **Dimming takes a moment:** each step is a key press, the whole range takes about 3 seconds.
-- **Wall switch:** without power the lamp cannot receive anything.
-  [`home-assistant-wall-switch.yaml`](examples/home-assistant-wall-switch.yaml) combines a smart wall switch and the
-  lamp into one light.
+| [Configuration](docs/configuration.md) | All options, key names and actions |
+| [Troubleshooting](docs/troubleshooting.md) | Radio not found, nothing learned, wrong brightness |
+| [Radio protocol](docs/protocol.md) | How the remote and the lamps work in detail |
+| [Wall switch](examples/home-assistant/wall-switch.yaml) | Home Assistant example: smart wall switch and lamp as one light |
+| [Changelog](CHANGELOG.md) | What changed |
 
 ## Radio protocol
 
-![Recording of one frame and its first 32 bits](docs/signal.png)
+![Recording of one frame and its first 32 bits](docs/images/signal.png)
 
-| | |
-|---|---|
-| Channels | 2405, 2419 and 2476 MHz |
-| Modulation | 2-FSK, 250 kBaud: a high tone is 1, a low tone is 0 |
-| Frame | 20 bytes, repeated every 21 ms on each channel while a key is held |
-| Security | none: fixed codes, no counter |
+While a key is held, the remote repeats a 20-byte frame every 21 ms on each of three channels: 2405, 2419 and 2476 MHz.
+It uses 2-FSK at 250 kBaud, so a high tone is a 1 and a low tone is a 0.
 
-```
+```text
 55 19 90 12 | aa aa aa aa aa aa | kk kk kk kk kk kk kk kk kk kk
 fixed         address             key code
 ```
 
-Each key has a different code on each of the three channels, and other codes on another remote. How they are calculated is
-not known, so this project learns them. More details, including pairing and the radio settings:
-[docs/protocol.md](docs/protocol.md)
+Each key has a different code on each channel and on each remote. How the codes are calculated is not known, so this
+project learns them. [More about the protocol](docs/protocol.md)
 
 ## Case
 
-![Case with both boards](case/case.png)
+<img src="docs/images/case.png" alt="Case with both boards" width="500">
 
-[`case.stl`](case/case.stl) for both boards with jumper wires, printed in PLA. It hangs on two screws or lies flat. The
-source is [`case.scad`](case/case.scad) (OpenSCAD).
+The [case](hardware/case/case.stl) holds both boards with their jumper wires. It hangs on two screws or lies flat, and was
+printed in PLA. The source is [`case.scad`](hardware/case/case.scad) (OpenSCAD).
+
+## Contributing
+
+Reports about other lamps are very welcome, see [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## License
 

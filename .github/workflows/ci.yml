@@ -1,26 +1,58 @@
 name: CI
+
 on:
   push:
     branches: [main]
   pull_request:
+
 permissions:
   contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
+  lint:
+    name: Format and style
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: pip install clang-format==23.1.8 ruff==0.17.8 yamllint==1.38.0
+      - run: find components tests -name '*.h' -o -name '*.cpp' | xargs clang-format --dry-run --Werror
+      - run: ruff check . && ruff format --check .
+      - run: yamllint --strict .
+
   test:
+    name: Tests
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - run: g++ -std=c++17 -Wall -Wextra -Werror -o /tmp/test_learner tests/test_learner.cpp && /tmp/test_learner
+      - uses: actions/checkout@v7
+      - name: Learn mode
+        run: g++ -std=c++17 -Wall -Wextra -Werror -o /tmp/test_learner tests/test_learner.cpp && /tmp/test_learner
+      - name: Light
+        run: >-
+          g++ -std=c++17 -Wall -Wextra -Wno-unused-parameter -Werror -Itests/mocks -o /tmp/test_light
+          tests/test_light.cpp components/neuhaus_remote/neuhaus_light.cpp && /tmp/test_light
+      - name: Configurations
+        run: >-
+          docker run --rm -v "$PWD":/repo:ro --entrypoint python3
+          ghcr.io/esphome/esphome:stable /repo/tests/test_config.py
+
   compile:
+    name: Compile ${{ matrix.example }}
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     strategy:
+      fail-fast: false
       matrix:
-        example: [1-learn, 2-lamp]
+        example: [learn, lamp]
     steps:
-      - uses: actions/checkout@v4
-      - name: Use this checkout instead of GitHub
+      - uses: actions/checkout@v7
+      - name: Use this checkout instead of the published version
         run: |
-          cp examples/secrets.example.yaml examples/secrets.yaml
-          sed -i 's|github://mudz/esphome-neuhaus-remote@main|/config/components|' examples/*.yaml
-          cp -r examples/* .
-      - run: docker run --rm -v "$PWD":/config ghcr.io/esphome/esphome:stable compile ${{ matrix.example }}.yaml
+          mkdir build
+          cp -r components build/
+          cp examples/secrets.example.yaml build/secrets.yaml
+          sed 's|github://mudz/esphome-neuhaus-remote@main|components|' examples/${{ matrix.example }}.yaml > build/test.yaml
+      - run: docker run --rm -v "$PWD/build":/config ghcr.io/esphome/esphome:stable compile test.yaml

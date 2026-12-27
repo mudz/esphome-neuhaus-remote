@@ -91,7 +91,8 @@ class KeyTrigger : public Trigger<std::string> {
   }
 };
 
-template<typename... Ts> class PressAction : public Action<Ts...> {
+template<typename... Ts>
+class PressAction : public Action<Ts...> {
  public:
   explicit PressAction(Remote *remote) : remote_(remote) {}
   TEMPLATABLE_VALUE(std::string, key)
@@ -103,7 +104,8 @@ template<typename... Ts> class PressAction : public Action<Ts...> {
   uint32_t hold_{300};
 };
 
-template<typename... Ts> class LearnStartAction : public Action<Ts...> {
+template<typename... Ts>
+class LearnStartAction : public Action<Ts...> {
  public:
   explicit LearnStartAction(NeuhausRadio *radio) : radio_(radio) {}
   void play(const Ts &...x) override { this->radio_->learn_start(); }
@@ -112,7 +114,8 @@ template<typename... Ts> class LearnStartAction : public Action<Ts...> {
   NeuhausRadio *radio_;
 };
 
-template<typename... Ts> class LearnFinishAction : public Action<Ts...> {
+template<typename... Ts>
+class LearnFinishAction : public Action<Ts...> {
  public:
   explicit LearnFinishAction(NeuhausRadio *radio) : radio_(radio) {}
   void play(const Ts &...x) override { this->radio_->learn_finish(); }

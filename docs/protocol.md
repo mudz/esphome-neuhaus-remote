@@ -3,7 +3,7 @@
 Found by recording two Neuhaus remotes with an SDR and a CC2500. One is marked "Neuhaus Lighting Group,
 Type E0040155, 2.4 GHz". Other models may differ.
 
-| | |
+| Property | Value |
 |---|---|
 | Channels | 2405, 2419 and 2476 MHz |
 | Modulation | 2-FSK, 250 kBaud, about ±228 kHz deviation |
@@ -12,7 +12,7 @@ Type E0040155, 2.4 GHz". Other models may differ.
 
 ## What it looks like
 
-![Recording of one frame and its first 32 bits](signal.png)
+![Recording of one frame and its first 32 bits](images/signal.png)
 
 Both parts are real recordings made with an SDR.
 

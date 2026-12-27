@@ -1,0 +1,45 @@
+name: Lamp report
+description: Tell us whether it works with your lamp
+title: "Lamp: "
+labels: [lamp report]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Do not post the address or key codes of your remote.** Anyone near your home could switch your lamps with them.
+  - type: input
+    id: lamp
+    attributes:
+      label: Lamp
+      description: Name or article number
+    validations:
+      required: true
+  - type: input
+    id: remote
+    attributes:
+      label: Remote
+      description: Type printed on the back or in the battery compartment
+      placeholder: E0040155
+    validations:
+      required: true
+  - type: dropdown
+    id: result
+    attributes:
+      label: Result
+      options:
+        - Everything works
+        - Keys are learned, but the lamp does not react
+        - Learn mode receives nothing
+        - Something else
+    validations:
+      required: true
+  - type: input
+    id: steps
+    attributes:
+      label: Steps from darkest to brightest
+      placeholder: "14"
+  - type: textarea
+    id: notes
+    attributes:
+      label: Notes
+      description: For example special keys, or a different radio board

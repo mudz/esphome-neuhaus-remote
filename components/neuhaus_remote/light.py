@@ -1,4 +1,5 @@
 """Light entity for a Neuhaus lamp. The lamp only knows relative steps and reports nothing, so the state is counted."""
+
 import esphome.codegen as cg
 import esphome.config_validation as cv
 import esphome.final_validate as fv

@@ -1,4 +1,5 @@
 """Learns the keys of a Neuhaus 2.4 GHz remote and sends them with a CC2500 radio. Never sends by itself at boot."""
+
 import re
 
 import esphome.codegen as cg
@@ -28,6 +29,10 @@ LearnStartAction = ns.class_("LearnStartAction", automation.Action)
 LearnFinishAction = ns.class_("LearnFinishAction", automation.Action)
 
 
+# Codes are masked in the output of "esphome config"
+sensitive = getattr(cv, "sensitive", lambda validator: validator)
+
+
 def key_name(value):
     # YAML reads an unquoted ON / OFF as true / false, and ESPHome turns that into text for mapping keys
     if isinstance(value, bool) or value in ("True", "False"):
@@ -52,7 +57,7 @@ def keys_schema(value):
     if not isinstance(value, dict) or not value:
         raise cv.Invalid("Expected a list of 'NAME: \"code\"' lines from learn mode")
     result = {}
-    code = hex_string(60)
+    code = sensitive(hex_string(60))
     for name, data in value.items():
         with cv.prepend_path(name):
             name = key_name(name)
@@ -65,7 +70,7 @@ def keys_schema(value):
 REMOTE_SCHEMA = cv.Schema(
     {
         cv.Required(CONF_ID): cv.declare_id(Remote),
-        cv.Required(CONF_ADDRESS): hex_string(12),
+        cv.Required(CONF_ADDRESS): sensitive(hex_string(12)),
         cv.Required(CONF_KEYS): keys_schema,
         # The original remote was used: once per key press, x = key name
         cv.Optional(CONF_ON_KEY): automation.validate_automation(
