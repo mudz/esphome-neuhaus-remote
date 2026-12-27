@@ -163,13 +163,15 @@ project learns them. [More about the protocol](docs/protocol.md)
 
 ## Case
 
-![Animation: both boards go into the case, then the lid, the antenna and the USB cable](docs/images/assembly.gif)
+![Animation: both boards go into the case, then the jumper wires, the lid, the antenna and the USB cable](docs/images/assembly.gif)
 
 The [case](hardware/case/case.stl) holds both boards with their jumper wires, and was printed in PLA. To assemble it:
 
-1. Put both boards in with the chips facing **down**, so the wires point up to the lid.
+1. Put both boards in with the chips facing **down**, so the pins point up to the lid.
 2. The USB port labeled **USB** goes to the opening, the antenna socket through the round hole.
-3. Press the lid on until it snaps in, then screw on the antenna.
+3. Connect the 8 jumper wires as shown in the [wiring diagram](#hardware). In the animation, their position on the radio
+   board is only an example, follow the labels on your board.
+4. Press the lid on until it snaps in, then screw on the antenna and connect the USB cable.
 
 It lies flat or hangs on two screws. The source is [`case.scad`](hardware/case/case.scad) (OpenSCAD).
 
