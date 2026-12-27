@@ -1,0 +1,39 @@
+# Radio protocol
+
+Found by recording two Neuhaus remotes with an SDR and a CC2500. One is marked "Neuhaus Lighting Group,
+Type E0040155, 2.4 GHz". Other models may differ.
+
+| | |
+|---|---|
+| Channels | 2405, 2419 and 2476 MHz |
+| Modulation | 2-FSK, 250 kBaud, about ±228 kHz deviation |
+| Frame | 20 bytes, sent once every 21.14 ms on each channel while a key is held |
+| Security | none: fixed codes, no counter, no pairing seen |
+
+## Frame
+
+```
+55 19 90 12 | aa aa aa aa aa aa | kk kk kk kk kk kk kk kk kk kk
+fixed         address             key code
+```
+
+- **Fixed part:** the same on both remotes. The CC2500 uses `90 12` as sync word.
+- **Address:** 6 bytes. The first 4 were the same on both remotes, the last 2 were different.
+- **Key code:** 10 bytes, different for each key, each channel **and** each remote. A key therefore has three codes.
+  They look scrambled; how they are calculated is not known. That is why this project learns them instead.
+
+There is no known checksum. Learn mode accepts a frame only if it arrives at least three times without any difference
+on all three channels.
+
+## Behavior of the lamps
+
+- They send nothing back.
+- One brightness or color step takes 200 ms while a key is held. One lamp had 14 steps, the other 11.
+- Without power they keep brightness and color. When power returns they are always on.
+- One remote has keys for fixed colors (2200, 3000, 4000 and 5000 K), the other one has keys for the upper and lower light.
+
+## CC2500 settings
+
+The chip sends and receives fixed-length packets without its own preamble and CRC. The first four bytes are part of the
+data when sending. All register values are in
+[`neuhaus_remote.cpp`](../components/neuhaus_remote/neuhaus_remote.cpp).

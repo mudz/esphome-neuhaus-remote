@@ -1,0 +1,26 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: g++ -std=c++17 -Wall -Wextra -Werror -o /tmp/test_learner tests/test_learner.cpp && /tmp/test_learner
+  compile:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        example: [1-learn, 2-lamp]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Use this checkout instead of GitHub
+        run: |
+          cp examples/secrets.example.yaml examples/secrets.yaml
+          sed -i 's|github://mudz/esphome-neuhaus-remote@main|/config/components|' examples/*.yaml
+          cp -r examples/* .
+      - run: docker run --rm -v "$PWD":/config ghcr.io/esphome/esphome:stable compile ${{ matrix.example }}.yaml
