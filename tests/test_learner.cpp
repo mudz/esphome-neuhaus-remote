@@ -15,15 +15,16 @@ static void frame(int remote, int key, int ch, uint8_t *f) {
 }
 static std::mt19937 rng(1);
 
-// Receiver listens 70 ms per channel; the remote sends every 21 ms on each. Every third frame has a bit error.
-static uint32_t hold(Learner &l, int remote, int key, uint32_t t, uint32_t ms, int only_ch = -1) {
+// Receiver listens 70 ms per channel; the remote sends every 21 ms on each. Every third frame has a bit error;
+// `bad`: every frame has 1 to 3.
+static uint32_t hold(Learner &l, int remote, int key, uint32_t t, uint32_t ms, int only_ch = -1, bool bad = false) {
   uint32_t end = t + ms;
   for (int n = 0; t < end; t += 21, n++) {
     int ch = (t / 70) % CHANNELS;
     if (only_ch >= 0 && ch != only_ch) continue;
     uint8_t f[FRAME_LEN];
     frame(remote, key, ch, f);
-    if (n % 3 == 0) f[rng() % FRAME_LEN] ^= 1 << (rng() % 8);
+    for (int e = bad ? 1 + rng() % 3 : n % 3 == 0; e > 0; e--) f[rng() % FRAME_LEN] ^= 1 << (rng() % 8);
     l.add(ch, f, t);
   }
   return end;
@@ -54,6 +55,20 @@ int main() {
     t = hold(l, 0, 0, t, 180); if (wait(l, t, r)) CHECK(r.status == Learned::INCOMPLETE);
     t = hold(l, 0, 0, t, 3000, 1); CHECK(wait(l, t, r)); CHECK(r.status == Learned::INCOMPLETE);
     CHECK(l.keys().empty());
+  }
+  {  // weak signal: no frame without errors, the code must still be exact
+    int ok = 0;
+    for (int i = 0; i < 200; i++) {
+      Learner l; uint32_t t = 0;
+      t = hold(l, 0, i % 12, t, 2000, -1, true); CHECK(wait(l, t, r));
+      if (r.status != Learned::OK) continue;
+      ok++;
+      for (int ch = 0; ch < CHANNELS; ch++) {
+        uint8_t f[FRAME_LEN]; frame(0, i % 12, ch, f);
+        CHECK(memcmp(r.address, f, ADDRESS_LEN) == 0); CHECK(memcmp(r.body[ch], f + ADDRESS_LEN, BODY_LEN) == 0);
+      }
+    }
+    CHECK(ok >= 190);
   }
   {  // two keys without a pause
     Learner l; uint32_t t = 0;

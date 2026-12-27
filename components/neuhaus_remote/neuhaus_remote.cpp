@@ -175,9 +175,9 @@ void NeuhausRadio::loop() {
       for (auto &x : b)
         x = this->transfer_byte(0);
       this->disable();
-      ESP_LOGV(TAG, "RX %u MHz %s %d dBm", (unsigned) MHZ[this->rx_ch_], to_hex(b, FRAME_LEN).c_str(),
-               (int8_t) b[FRAME_LEN] / 2 - 71);
+      int rssi = (int8_t) b[FRAME_LEN] / 2 - 71;
       if (this->learning_) {
+        ESP_LOGD(TAG, "RX %u MHz %s %d dBm", (unsigned) MHZ[this->rx_ch_], to_hex(b, FRAME_LEN).c_str(), rssi);
         this->learner_.add(this->rx_ch_, b, millis());
       } else {
         this->heard_(b);
@@ -198,13 +198,16 @@ void NeuhausRadio::loop() {
 
 void NeuhausRadio::heard_(const uint8_t *frame) {
   for (auto *remote : this->remotes_) {
-    if (memcmp(frame, remote->address_, ADDRESS_LEN) != 0)
+    int address_errors = 0;
+    for (int i = 0; i < ADDRESS_LEN; i++)
+      address_errors += __builtin_popcount(frame[i] ^ remote->address_[i]);
+    if (address_errors > Learner::MAX_ERRORS)
       continue;
     for (auto &key : remote->keys_) {
-      int errors = 0;
+      int errors = address_errors;
       for (int i = 0; i < BODY_LEN; i++)
         errors += __builtin_popcount(frame[ADDRESS_LEN + i] ^ key.body[this->rx_ch_][i]);
-      if (errors > 3)
+      if (errors > Learner::MAX_ERRORS)
         continue;
       uint32_t now = millis();
       bool fresh = &key != this->heard_key_ || now - this->heard_at_ > 600;  // no gap: still held

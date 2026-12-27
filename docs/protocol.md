@@ -22,8 +22,10 @@ fixed         address             key code
 - **Key code:** 10 bytes, different for each key, each channel **and** each remote. A key therefore has three codes.
   They look scrambled; how they are calculated is not known. That is why this project learns them instead.
 
-There is no known checksum. Learn mode accepts a frame only if it arrives at least three times without any difference
-on all three channels.
+There is no known checksum, and reception is rarely perfect: at -65 to -75 dBm only about one frame in four
+arrived without a bit error. Two different keys of a remote differ in at least 19 of 128 bits. Learn mode therefore
+collects all frames within 6 bits of each other, takes the majority for each bit, and needs at least 3 frames on each
+channel.
 
 ## Behavior of the lamps
 

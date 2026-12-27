@@ -16,19 +16,22 @@ struct Learned {
   enum Status {
     OK,            // new key, `index` is its number (0 = first)
     DUPLICATE,     // same key as `index`
-    INCOMPLETE,    // not enough identical frames on every channel: held too short or too far away
+    INCOMPLETE,    // not enough matching frames on every channel: held too short or too far away
     UNCLEAR,       // more than one key in the same press
     OTHER_REMOTE,  // address differs from the keys learned before
   } status;
   int index;
   uint8_t address[ADDRESS_LEN];
   uint8_t body[CHANNELS][BODY_LEN];
-  int frames[CHANNELS];  // identical frames received per channel
+  int frames[CHANNELS];  // matching frames received per channel
 };
 
 class Learner {
  public:
-  static const int MIN_FRAMES = 3;         // identical frames needed on each channel
+  static const int MIN_FRAMES = 3;  // matching frames needed on each channel
+  // Frames this close (of 128 bits) are the same key with reception errors. Different keys of a remote were at least
+  // 19 bits apart, noise more than 30.
+  static const int MAX_ERRORS = 6;
   static const uint32_t GAP_MS = 1000;     // silence that ends a key press
   static const uint32_t FORGET_MS = 5000;  // single frames older than this are noise
 
@@ -38,19 +41,25 @@ class Learner {
   }
   const std::vector<Learned> &keys() const { return keys_; }
 
-  // frame: address + key bytes. There is no checksum; a frame counts once it repeats exactly.
+  // frame: address + key bytes. There is no checksum, so only frames that repeat count.
   void add(int ch, const uint8_t *frame, uint32_t now) {
     if (ch < 0 || ch >= CHANNELS || is_flat_(frame))
       return;
     auto &list = seen_[ch];
+    Seen *same = nullptr;
     for (auto &s : list) {
-      if (memcmp(s.frame, frame, FRAME_LEN) == 0) {
-        s.count++;
-        s.at = now;
+      int d = distance_(s.frame, frame);
+      if (d <= MAX_ERRORS) {
         active_ = true;
         last_ = now;
-        return;
       }
+      if (d == 0)
+        same = &s;
+    }
+    if (same != nullptr) {
+      same->count++;
+      same->at = now;
+      return;
     }
     if (list.size() >= MAX_SEEN) {  // make room: drop the oldest frame seen only once
       size_t old = list.size();
@@ -87,7 +96,7 @@ class Learner {
   }
 
  protected:
-  static const size_t MAX_SEEN = 40;
+  static const size_t MAX_SEEN = 64;
   struct Seen {
     uint8_t frame[FRAME_LEN];
     int count;
@@ -100,42 +109,76 @@ class Learner {
         return false;
     return true;
   }
+  static int distance_(const uint8_t *a, const uint8_t *b) {
+    int d = 0;
+    for (int i = 0; i < FRAME_LEN; i++)
+      d += __builtin_popcount(a[i] ^ b[i]);
+    return d;
+  }
   void clear_() {
     for (auto &list : seen_)
       list.clear();
     active_ = false;
   }
+  // Frames within `errors` bits of `frame`
+  static int support_(const std::vector<Seen> &list, const uint8_t *frame, int errors) {
+    int n = 0;
+    for (auto &s : list)
+      if (distance_(s.frame, frame) <= errors)
+        n += s.count;
+    return n;
+  }
+  // Bitwise majority of all frames close to `center`. False if a bit is not decided by at least two votes.
+  static bool majority_(const std::vector<Seen> &list, const uint8_t *center, uint8_t *out) {
+    bool sure = true;
+    memset(out, 0, FRAME_LEN);
+    for (int bit = 0; bit < FRAME_LEN * 8; bit++) {
+      int votes = 0;
+      for (auto &s : list)
+        if (distance_(s.frame, center) <= MAX_ERRORS)
+          votes += (s.frame[bit / 8] >> (bit % 8)) & 1 ? s.count : -s.count;
+      if (votes > 0)
+        out[bit / 8] |= 1 << (bit % 8);
+      if (votes > -2 && votes < 2)
+        sure = false;
+    }
+    return sure;
+  }
   Learned evaluate_() const {
     Learned r{};
     r.index = -1;
     r.status = Learned::OK;
-    const uint8_t *best[CHANNELS] = {};
+    uint8_t code[CHANNELS][FRAME_LEN] = {};
     bool complete = true, clear = true;
     for (int ch = 0; ch < CHANNELS; ch++) {
-      int second = 0;
-      for (auto &s : seen_[ch]) {
-        if (s.count > r.frames[ch]) {
-          second = r.frames[ch];
-          r.frames[ch] = s.count;
-          best[ch] = s.frame;
-        } else if (s.count > second) {
-          second = s.count;
+      auto &list = seen_[ch];
+      const Seen *best = nullptr;
+      for (auto &s : list) {
+        int n = support_(list, s.frame, MAX_ERRORS);
+        if (n > r.frames[ch] || (n == r.frames[ch] && best != nullptr && s.count > best->count)) {
+          r.frames[ch] = n;
+          best = &s;
         }
       }
-      if (r.frames[ch] < MIN_FRAMES)
+      if (best == nullptr || r.frames[ch] < MIN_FRAMES || !majority_(list, best->frame, code[ch])) {
         complete = false;
-      if (second > 1 && second * 2 >= r.frames[ch])
-        clear = false;
+        continue;
+      }
+      for (auto &s : list) {  // a second key in the same press?
+        int n = support_(list, s.frame, MAX_ERRORS);
+        if (distance_(s.frame, code[ch]) > 2 * MAX_ERRORS && n > 1 && n * 2 >= r.frames[ch])
+          clear = false;
+      }
     }
     if (!clear || !complete) {
       r.status = !clear ? Learned::UNCLEAR : Learned::INCOMPLETE;
       return r;
     }
-    memcpy(r.address, best[0], ADDRESS_LEN);
+    memcpy(r.address, code[0], ADDRESS_LEN);
     for (int ch = 0; ch < CHANNELS; ch++) {
-      if (memcmp(best[ch], r.address, ADDRESS_LEN) != 0)
+      if (memcmp(code[ch], r.address, ADDRESS_LEN) != 0)
         r.status = Learned::UNCLEAR;
-      memcpy(r.body[ch], best[ch] + ADDRESS_LEN, BODY_LEN);
+      memcpy(r.body[ch], code[ch] + ADDRESS_LEN, BODY_LEN);
     }
     if (r.status != Learned::OK)
       return r;
