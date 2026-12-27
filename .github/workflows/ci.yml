@@ -54,5 +54,5 @@ jobs:
           mkdir build
           cp -r components build/
           cp examples/secrets.example.yaml build/secrets.yaml
-          sed 's|github://mudz/esphome-neuhaus-remote@main|components|' examples/${{ matrix.example }}.yaml > build/test.yaml
+          sed -E 's#github://mudz/esphome-neuhaus-remote@[^ ]+#components#' examples/${{ matrix.example }}.yaml > build/test.yaml
       - run: docker run --rm -v "$PWD/build":/config ghcr.io/esphome/esphome:stable compile test.yaml

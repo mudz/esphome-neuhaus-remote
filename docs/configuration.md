@@ -6,7 +6,7 @@ Complete examples: [`learn.yaml`](../examples/learn.yaml) and [`lamp.yaml`](../e
 
 ```yaml
 external_components:
-  - source: github://mudz/esphome-neuhaus-remote@main
+  - source: github://mudz/esphome-neuhaus-remote@v1.0.0
     components: [neuhaus_remote]
 
 spi:
