@@ -163,7 +163,7 @@ project learns them. [More about the protocol](docs/protocol.md)
 
 ## Case
 
-<img src="docs/images/case.png" alt="Case with both boards" width="500">
+![Animation: both boards go into the case, then the lid, the antenna and the USB cable](docs/images/assembly.gif)
 
 The [case](hardware/case/case.stl) holds both boards with their jumper wires, and was printed in PLA. To assemble it:
 
