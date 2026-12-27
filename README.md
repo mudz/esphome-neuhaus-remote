@@ -96,7 +96,26 @@ Do not post them in issues.
 - **Wall switch:** without power the lamp cannot receive anything.
   [`home-assistant-wall-switch.yaml`](examples/home-assistant-wall-switch.yaml) combines a smart wall switch and the
   lamp into one light.
-- **How the radio works,** with pictures of the signal: [docs/protocol.md](docs/protocol.md)
+
+## Radio protocol
+
+![Recording of one frame and its first 32 bits](docs/signal.png)
+
+| | |
+|---|---|
+| Channels | 2405, 2419 and 2476 MHz |
+| Modulation | 2-FSK, 250 kBaud: a high tone is 1, a low tone is 0 |
+| Frame | 20 bytes, repeated every 21 ms on each channel while a key is held |
+| Security | none: fixed codes, no counter |
+
+```
+55 19 90 12 | aa aa aa aa aa aa | kk kk kk kk kk kk kk kk kk kk
+fixed         address             key code
+```
+
+Each key has a different code on each of the three channels, and other codes on another remote. How they are calculated is
+not known, so this project learns them. More details, including pairing and the radio settings:
+[docs/protocol.md](docs/protocol.md)
 
 ## Case
 
