@@ -36,6 +36,9 @@ GDO0 and GDO2 stay free.
 
 ## Step 1: learn your remote
 
+The lamp must already be paired with its original remote and react to it. The ESP32 copies that remote, so it needs no
+pairing of its own. If you ever change the remote, learn the new one again.
+
 1. Copy [`examples/1-learn.yaml`](examples/1-learn.yaml), and [`secrets.example.yaml`](examples/secrets.example.yaml)
    as `secrets.yaml` with your own values.
 2. Flash it over USB and keep the log open: `esphome run 1-learn.yaml`

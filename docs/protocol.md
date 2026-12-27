@@ -8,7 +8,7 @@ Type E0040155, 2.4 GHz". Other models may differ.
 | Channels | 2405, 2419 and 2476 MHz |
 | Modulation | 2-FSK, 250 kBaud, about ±228 kHz deviation |
 | Frame | 20 bytes, sent once every 21.14 ms on each channel while a key is held |
-| Security | none: fixed codes, no counter, no pairing seen |
+| Security | none: fixed codes, no counter |
 
 ## What it looks like
 
@@ -32,6 +32,10 @@ fixed         address             key code
 - **Address:** 6 bytes. The first 4 were the same on both remotes, the last 2 were different.
 - **Key code:** 10 bytes, different for each key, each channel **and** each remote. A key therefore has three codes.
   They look scrambled; how they are calculated is not known. That is why this project learns them instead.
+
+**Pairing:** a new lamp is paired with its remote once. That step was not recorded, so what is sent is not known.
+Presumably the lamp remembers the address of the remote. This project uses the address and codes of the already paired
+remote, so it does not have to be paired itself.
 
 There is no known checksum, and reception is rarely perfect: at -65 to -75 dBm only about one frame in four
 arrived without a bit error. Two different keys of a remote differ in at least 19 of 128 bits. Learn mode therefore
