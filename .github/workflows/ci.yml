@@ -1,0 +1,58 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint:
+    name: Format and style
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: pip install clang-format==23.1.8 ruff==0.17.8 yamllint==1.38.0
+      - run: find components tests -name '*.h' -o -name '*.cpp' | xargs clang-format --dry-run --Werror
+      - run: ruff check . && ruff format --check .
+      - run: yamllint --strict .
+
+  test:
+    name: Tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Learn mode
+        run: g++ -std=c++17 -Wall -Wextra -Werror -o /tmp/test_learner tests/test_learner.cpp && /tmp/test_learner
+      - name: Light
+        run: >-
+          g++ -std=c++17 -Wall -Wextra -Wno-unused-parameter -Werror -Itests/mocks -o /tmp/test_light
+          tests/test_light.cpp components/neuhaus_remote/neuhaus_light.cpp && /tmp/test_light
+      - name: Configurations
+        run: >-
+          docker run --rm -v "$PWD":/repo:ro --entrypoint python3
+          ghcr.io/esphome/esphome:stable /repo/tests/test_config.py
+
+  compile:
+    name: Compile ${{ matrix.example }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        example: [learn, lamp]
+    steps:
+      - uses: actions/checkout@v7
+      - name: Use this checkout instead of the published version
+        run: |
+          mkdir build
+          cp -r components build/
+          cp examples/secrets.example.yaml build/secrets.yaml
+          sed -E 's#github://mudz/esphome-neuhaus-remote@[^ ]+#components#' examples/${{ matrix.example }}.yaml > build/test.yaml
+      - run: docker run --rm -v "$PWD/build":/config ghcr.io/esphome/esphome:stable compile test.yaml

@@ -1,0 +1,87 @@
+# Step 2: the lamp as a light in Home Assistant
+esphome:
+  name: neuhaus-remote
+  friendly_name: Neuhaus remote
+  min_version: 2026.10.0
+
+esp32:
+  variant: esp32c6
+  board: esp32-c6-devkitc-1
+  flash_size: 8MB
+  framework:
+    type: esp-idf
+
+logger:
+  hardware_uart: USB_SERIAL_JTAG  # the USB-C port labeled USB, not UART
+
+wifi:
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
+
+api:
+  encryption:
+    key: !secret api_key
+
+ota:
+  - platform: esphome
+    password: !secret ota_password
+
+external_components:
+  - source: github://mudz/esphome-neuhaus-remote@v1.0.0
+    components: [neuhaus_remote]
+
+spi:
+  interface: software
+  clk_pin: GPIO20
+  mosi_pin: GPIO21
+  miso_pin: GPIO22
+
+neuhaus_remote:
+  cs_pin: GPIO23
+  pa_en_pin: GPIO18
+  lna_en_pin: GPIO19
+  remotes:
+    - id: my_remote
+      # MADE-UP CODES: replace address and keys with the lines from learn mode
+      address: "0123456789AB"
+      keys:
+        "ON": "38B4E652E44DA7F2370D9E260E27136550A4A3A6D07F5C0C332F8B123FD2"
+        "OFF": "2B902F8911E81818F8C99D5D5D9831957504D90E945DE2E8F54EE781F636"
+        "PLUS": "D85099095AA300165A67036F9B540D6B8F0BE21124179C3DD9F73817118D"
+        "MINUS": "264AAD6CB6DD210FAF94ACD3CF92C190237CB11F5D108CF25930263970A1"
+        "WARMER": "B5769FA0F1483F95A90D9DF2F130D60FCF04BD93F50AE69514DA8C65B10C"
+        "COLDER": "CCDAEBF990D19838B0D7EC0B3E97818ECB96C4DBADBE172296D5234A4C6B"
+
+light:
+  - platform: neuhaus_remote
+    name: "Lamp"
+    remote: my_remote
+    steps: 14            # key presses from darkest to brightest, count them on your lamp
+    cold_white_color_temperature: 5000 K
+    warm_white_color_temperature: 2200 K
+    # If a key brings the normal light back after NIGHT:
+    # night_exit: BOTH
+    # If your remote has keys for fixed colors:
+    # color_keys:
+    #   K3000: 3000 K
+    #   K4000: 4000 K
+    restore_mode: RESTORE_DEFAULT_OFF  # remembered after a restart, nothing is sent
+
+button:
+  # Any other key of your remote as a button:
+  # - platform: template
+  #   name: "Night light"
+  #   on_press:
+  #     - neuhaus_remote.press:
+  #         id: my_remote
+  #         key: NIGHT
+  - platform: template
+    name: "Learn start"
+    entity_category: config
+    on_press:
+      - neuhaus_remote.learn_start:
+  - platform: template
+    name: "Learn finish"
+    entity_category: config
+    on_press:
+      - neuhaus_remote.learn_finish:
