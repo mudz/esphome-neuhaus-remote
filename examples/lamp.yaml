@@ -57,8 +57,8 @@ light:
     name: "Lamp"
     remote: my_remote
     steps: 14            # key presses from darkest to brightest, count them on your lamp
-    cold_white_color_temperature: 6500 K
-    warm_white_color_temperature: 2700 K
+    cold_white_color_temperature: 5000 K
+    warm_white_color_temperature: 2200 K
     # If a key brings the normal light back after NIGHT:
     # night_exit: BOTH
     # If your remote has keys for fixed colors:

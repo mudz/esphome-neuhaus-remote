@@ -1,7 +1,7 @@
 # Radio protocol
 
-Found by recording two Neuhaus remotes with an SDR and a CC2500. One is marked "Neuhaus Lighting Group,
-Type E0040155, 2.4 GHz". Other models may differ.
+Found by recording the remotes of a Neuhaus PURE Clipse and a PURE Popup with an SDR and a CC2500. The first is marked
+"Neuhaus Lighting Group, Type E0040155, 2.4 GHz". Other models may differ.
 
 | Property | Value |
 |---|---|
@@ -45,7 +45,7 @@ channel.
 ## Behavior of the lamps
 
 - They send nothing back.
-- One brightness or color step takes 200 ms while a key is held. One lamp had 14 steps, the other 11.
+- One brightness or color step takes 200 ms while a key is held. The PURE Clipse has 14 steps, the PURE Popup 11.
 - Without power they keep brightness and color. When power returns they are always on.
 - One remote has keys for fixed colors (2200, 3000, 4000 and 5000 K), the other one has keys for the upper and lower light.
 

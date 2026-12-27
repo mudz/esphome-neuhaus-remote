@@ -71,8 +71,8 @@ light:
 |---|---|---|
 | `remote` | required | `id` of the remote |
 | `steps` | required | Number of steps from darkest to brightest. The same number is used for color |
-| `cold_white_color_temperature` | `6500 K` | Coldest color |
-| `warm_white_color_temperature` | `2700 K` | Warmest color |
+| `cold_white_color_temperature` | `5000 K` | Coldest color |
+| `warm_white_color_temperature` | `2200 K` | Warmest color |
 | `color_keys` | empty | Keys that jump to a fixed color, for example `K3000: 3000 K`. Used where they are faster than steps |
 | `night_exit` | none | Key that brings the normal light back after `NIGHT` |
 

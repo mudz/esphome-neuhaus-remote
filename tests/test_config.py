@@ -36,7 +36,7 @@ CASES = {
     ),
     "code too short": (re.sub(r'("ON": ")..', r"\1", LAMP), "Expected 60 hex digits"),
     "address too short": (re.sub(r'(address: ")..', r"\1", LAMP), "Expected 12 hex digits"),
-    "cold and warm swapped": (LAMP.replace("2700 K", "7000 K"), "must be colder"),
+    "cold and warm swapped": (LAMP.replace("2200 K", "7000 K"), "must be colder"),
 }
 
 

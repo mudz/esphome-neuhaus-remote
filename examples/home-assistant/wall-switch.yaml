@@ -13,8 +13,8 @@ template:
         state: "{{ is_state('light.wall_switch', 'on') and not is_state('light.lamp', 'off') }}"
         level: "{{ state_attr('light.lamp', 'brightness') }}"
         temperature_kelvin: "{{ state_attr('light.lamp', 'color_temp_kelvin') }}"
-        min_kelvin: 2700
-        max_kelvin: 6500
+        min_kelvin: 2200
+        max_kelvin: 5000
         turn_off:  # by radio; by relay only if the ESP32 is offline
           - action: light.turn_off
             target:

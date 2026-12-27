@@ -47,8 +47,8 @@ CONFIG_SCHEMA = cv.All(
             cv.Optional(CONF_DEFAULT_TRANSITION_LENGTH, default="0s"): cv.positive_time_period_milliseconds,
             cv.Required(CONF_REMOTE): cv.use_id(Remote),
             cv.Required(CONF_STEPS): cv.int_range(2, 50),
-            cv.Optional(CONF_COLD_WHITE_COLOR_TEMPERATURE, default="6500 K"): cv.color_temperature,
-            cv.Optional(CONF_WARM_WHITE_COLOR_TEMPERATURE, default="2700 K"): cv.color_temperature,
+            cv.Optional(CONF_COLD_WHITE_COLOR_TEMPERATURE, default="5000 K"): cv.color_temperature,
+            cv.Optional(CONF_WARM_WHITE_COLOR_TEMPERATURE, default="2200 K"): cv.color_temperature,
             # Key that brings the normal light back after NIGHT
             cv.Optional(CONF_NIGHT_EXIT): key_name,
             # Keys that jump to a fixed color temperature
