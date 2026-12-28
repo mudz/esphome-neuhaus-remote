@@ -27,7 +27,7 @@ ota:
     password: !secret ota_password
 
 external_components:
-  - source: github://mudz/esphome-neuhaus-remote@v1.0.0
+  - source: github://mudz/esphome-neuhaus-remote@v1.1.0
     components: [neuhaus_remote]
 
 spi:
@@ -59,6 +59,12 @@ light:
     steps: 14            # key presses from darkest to brightest, count them on your lamp
     cold_white_color_temperature: 5000 K
     warm_white_color_temperature: 2200 K
+    # If your lamp has an upper and a lower light (needs the keys UP_LIGHT, DOWN_LIGHT, BOTH and SELECT, and replaces
+    # night_exit and color_keys):
+    # upper:
+    #   name: "Upper light"
+    # lower:
+    #   name: "Lower light"
     # If a key brings the normal light back after NIGHT:
     # night_exit: BOTH
     # If your remote has keys for fixed colors:

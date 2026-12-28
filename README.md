@@ -10,6 +10,7 @@ keys of your remote and then sends them itself. You do not have to open the lamp
 ![The finished transmitter in its 3D-printed case](docs/images/transmitter.jpg)
 
 - **On/off, brightness and color temperature** as a normal light in Home Assistant
+- **Upper and lower light separately**, for lamps that have both
 - **Learn mode** for your own remote, no special measuring equipment needed
 - **The original remote keeps working**, and Home Assistant follows it
 - **Local only**, no cloud and no account
@@ -139,7 +140,8 @@ There are two steps: first the ESP32 learns your remote, then it gets a second c
    `COLDER`. See [key names](docs/configuration.md#key-names) for the others.
 3. Set `steps`: dim the lamp to its darkest with the original remote, then count the short presses until it no longer gets
    brighter.
-4. Optional: turn on the commented lines for color keys, night light and other buttons, if your remote has them.
+4. Optional: turn on the commented lines for the upper and lower light, color keys, night light and other buttons, if
+   your remote has them.
 5. Install it again, now also possible over Wi-Fi. Set the light once to 100 % and once to the warmest color, so the lamp
    and Home Assistant agree.
 

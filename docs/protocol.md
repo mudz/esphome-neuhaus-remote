@@ -51,6 +51,15 @@ channel.
 - Without power they keep brightness and color. When power returns they are always on.
 - One remote has keys for fixed colors (2200, 3000, 4000 and 5000 K), the other one has keys for the upper and lower light.
 
+### Upper and lower light (PURE Clipse)
+
+- One key each turns on only the upper light, only the lower light, or both. Pressing the same key again changes nothing.
+- Each light keeps its own brightness and color. After off and on, the last choice comes back.
+- While both are on, `SELECT` chooses which one the step keys change: first the lower, then the upper, then the lower
+  again. The lamp blinks each time.
+- The lamp forgets this choice after a few seconds without a key press. The key for both resets it at once.
+- If a lamp gets `ON` in the first seconds after power returns, it blinks.
+
 ## CC2500 settings
 
 The chip sends and receives fixed-length packets without its own preamble and CRC. The first four bytes are part of the
