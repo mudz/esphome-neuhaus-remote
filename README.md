@@ -192,6 +192,12 @@ It lies flat or hangs on two screws. The source is [`case.scad`](hardware/case/c
 
 Reports about other lamps are very welcome, see [CONTRIBUTING.md](CONTRIBUTING.md).
 
+## Thanks
+
+To [ESP-SDR](https://github.com/ESPARGOS/esp-sdr) by ESPARGOS, which turns an ESP32 into a simple software defined radio.
+The recordings used to work out the [radio protocol](docs/protocol.md) were made with it. It is not needed to use this
+project.
+
 ## License
 
 [MIT](LICENSE)

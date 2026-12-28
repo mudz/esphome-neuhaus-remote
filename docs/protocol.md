@@ -1,7 +1,8 @@
 # Radio protocol
 
-Found by recording the remotes of a Neuhaus PURE Clipse and a PURE Popup with an SDR and a CC2500. The first is marked
-"Neuhaus Lighting Group, Type E0040155, 2.4 GHz". Other models may differ.
+Found by recording the remotes of a Neuhaus PURE Clipse and a PURE Popup with a CC2500 and an ESP32-C6 running
+[ESP-SDR](https://github.com/ESPARGOS/esp-sdr). The first remote is marked "Neuhaus Lighting Group, Type E0040155,
+2.4 GHz". Other models may differ.
 
 | Property | Value |
 |---|---|
@@ -14,7 +15,7 @@ Found by recording the remotes of a Neuhaus PURE Clipse and a PURE Popup with an
 
 ![Recording of one frame and its first 32 bits](images/signal.png)
 
-Both parts are real recordings made with an SDR.
+Both parts are real recordings made with ESP-SDR.
 
 - **Top:** a whole frame. It is averaged over 16 bits at a time on purpose, so the key code cannot be read from it.
   The wide pattern between 250 and 500 µs is probably caused by the receiver, not by the remote.
