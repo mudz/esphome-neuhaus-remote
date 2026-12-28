@@ -188,7 +188,7 @@ int main() {
     s.turn_on(s.lower_state, 1, 2);
     s.run();
     CHECK(s.real.level[1] == 3 && s.real.color[1] == 7 && s.real.level[0] == 1 && s.real.color[0] == 2);
-    CHECK(s.real.focus == 3 && !s.real.ever_dark[0] && !s.real.ever_dark[1]);
+    CHECK(!s.real.ever_dark[0] && !s.real.ever_dark[1]);
     AGREE(s);
     // the main light brings both to one value, and leaves the color alone
     s.turn_on(s.main_state, 9);
@@ -275,6 +275,17 @@ int main() {
     s.run();
     CHECK(!s.real.night && s.real.lit == 3);
     CHECK(s.real.level[0] == 8 && s.real.level[1] == 8 && s.real.color[0] == 3 && s.real.color[1] == 3);
+    AGREE(s);
+  }
+  {  // dragging the slider: one choice, not one per value (the lamp blinks at every SELECT)
+    Setup s;
+    for (int level = STEPS - 1; level >= 10; level--) {
+      s.turn_on(s.upper_state, level);
+      s.run(30);
+    }
+    s.run();
+    CHECK(s.real.level[1] == 10 && s.real.level[0] == STEPS);
+    CHECK(s.real.count("SELECT") == 2 && s.real.count("BOTH") == 0);
     AGREE(s);
   }
   {  // drift is removed at the ends

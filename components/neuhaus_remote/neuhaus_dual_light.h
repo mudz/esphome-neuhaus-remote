@@ -108,8 +108,8 @@ class NeuhausDualLight : public NeuhausPartLight, public Component {
   bool night_{false}, leave_night_{false};
   bool ready_{false}, report_{false};
   int focus_{BOTH_PARTS};  // what the step keys change: LOWER, UPPER or BOTH_PARTS
-  bool own_focus_{false};  // chosen by us, so we also reset it
-  uint32_t focus_at_{0};
+  bool own_focus_{false};  // chosen by us, not on the original remote
+  uint32_t focus_at_{0}, command_at_{0};
   uint32_t pause_at_{0}, pause_ms_{0};
 };
 

@@ -11,6 +11,7 @@ namespace neuhaus_remote {
 static const uint32_t KEY_MS = 300;         // a normal key press
 static const uint32_t STEP_MS = 200;        // one brightness or color step
 static const uint32_t SELECT_GAP_MS = 300;  // pause after SELECT, so that two presses are not taken for one
+static const uint32_t SETTLE_MS = 500;      // a slider sends many values: SELECT only after the last one
 static const uint32_t HEARD_SELECT_MS = 4000;
 static const int EXTRA_STEPS = 3;
 
@@ -148,6 +149,7 @@ void NeuhausDualLight::command_(Part part, const Shown &wanted) {
   bool repeated = wanted == old;
   this->lights_[part]->shown_ = wanted;
   this->report_ = true;
+  this->command_at_ = millis();
   if (!this->ready_)
     return;
   const int bit = 1 << part;
@@ -230,12 +232,7 @@ void NeuhausDualLight::loop() {
     this->send_(this->lit_ == BOTH_PARTS ? "BOTH" : this->lit_ == 1 << UPPER ? "UP_LIGHT" : "DOWN_LIGHT", KEY_MS);
     return;
   }
-  if (this->step_())
-    return;
-  if (this->focus_ != BOTH_PARTS && this->own_focus_) {  // leave the lamp as the original remote expects it
-    this->focus_ = BOTH_PARTS;
-    this->send_("BOTH", KEY_MS);
-  }
+  this->step_();
 }
 
 // One brightness or color step, or a key that is needed before it. False if everything is reached.
@@ -285,6 +282,9 @@ bool NeuhausDualLight::step_() {
       this->send_("BOTH", KEY_MS);
       return true;
     }
+    // The lamp blinks at every SELECT, so choose once per change and keep the choice afterwards
+    if (this->focus_ == BOTH_PARTS && millis() - this->command_at_ < SETTLE_MS)
+      return false;
     if (this->focus_ != part) {  // the first SELECT chooses the lower light, the next one the upper light
       if (this->focus_ == BOTH_PARTS)
         this->focus_at_ = millis();
