@@ -1,7 +1,8 @@
 # Radio protocol
 
-Found by recording the remotes of a Neuhaus PURE Clipse and a PURE Popup with an SDR and a CC2500. The first is marked
-"Neuhaus Lighting Group, Type E0040155, 2.4 GHz". Other models may differ.
+Found by recording the remotes of a Neuhaus PURE Clipse and a PURE Popup with a CC2500 and an ESP32-C6 running
+[ESP-SDR](https://github.com/ESPARGOS/esp-sdr). The first remote is marked "Neuhaus Lighting Group, Type E0040155,
+2.4 GHz". Other models may differ.
 
 | Property | Value |
 |---|---|
@@ -14,7 +15,7 @@ Found by recording the remotes of a Neuhaus PURE Clipse and a PURE Popup with an
 
 ![Recording of one frame and its first 32 bits](images/signal.png)
 
-Both parts are real recordings made with an SDR.
+Both parts are real recordings made with ESP-SDR.
 
 - **Top:** a whole frame. It is averaged over 16 bits at a time on purpose, so the key code cannot be read from it.
   The wide pattern between 250 and 500 µs is probably caused by the receiver, not by the remote.
@@ -49,6 +50,15 @@ channel.
 - One brightness or color step takes 200 ms while a key is held. The PURE Clipse has 14 steps, the PURE Popup 11.
 - Without power they keep brightness and color. When power returns they are always on.
 - One remote has keys for fixed colors (2200, 3000, 4000 and 5000 K), the other one has keys for the upper and lower light.
+
+### Upper and lower light (PURE Clipse)
+
+- One key each turns on only the upper light, only the lower light, or both. Pressing the same key again changes nothing.
+- Each light keeps its own brightness and color. After off and on, the last choice comes back.
+- While both are on, `SELECT` chooses which one the step keys change: first the lower, then the upper, then the lower
+  again. The lamp blinks each time.
+- The lamp forgets this choice after a few seconds without a key press. The key for both resets it at once.
+- If a lamp gets `ON` in the first seconds after power returns, it blinks.
 
 ## CC2500 settings
 

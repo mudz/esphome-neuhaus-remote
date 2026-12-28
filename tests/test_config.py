@@ -22,6 +22,13 @@ def without(text, *keys):
     return re.sub(rf'^ +"({"|".join(keys)})": "[0-9A-F]+"\n', "", text, flags=re.M)
 
 
+PARTS = LAMP.replace(
+    '        "COLDER":',
+    "".join(f'        "{key}": "{i:060X}"\n' for i, key in enumerate(("UP_LIGHT", "DOWN_LIGHT", "BOTH", "SELECT"), 1))
+    + '        "COLDER":',
+)
+PARTS = PARTS.replace("    steps: 14", '    upper: {name: "Upper"}\n    lower: {name: "Lower"}\n    steps: 14')
+
 # name: (configuration, expected text)
 CASES = {
     "learn example": (LEARN, VALID),
@@ -36,6 +43,13 @@ CASES = {
     ),
     "code too short": (re.sub(r'("ON": ")..', r"\1", LAMP), "Expected 60 hex digits"),
     "address too short": (re.sub(r'(address: ")..', r"\1", LAMP), "Expected 12 hex digits"),
+    "upper and lower light": (PARTS, VALID),
+    "upper light without SELECT": (without(PARTS, "SELECT"), "needs these keys in remote 'my_remote': SELECT"),
+    "upper light without lower": (PARTS.replace('    lower: {name: "Lower"}\n', ""), "belong together"),
+    "upper light with night_exit": (
+        PARTS.replace("    # night_exit: BOTH", "    night_exit: BOTH"),
+        "cannot be used together",
+    ),
     "cold and warm swapped": (LAMP.replace("2200 K", "7000 K"), "must be colder"),
 }
 

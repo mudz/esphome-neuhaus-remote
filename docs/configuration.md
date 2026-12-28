@@ -6,7 +6,7 @@ Complete examples: [`learn.yaml`](../examples/learn.yaml) and [`lamp.yaml`](../e
 
 ```yaml
 external_components:
-  - source: github://mudz/esphome-neuhaus-remote@v1.0.0
+  - source: github://mudz/esphome-neuhaus-remote@v1.1.0
     components: [neuhaus_remote]
 
 spi:
@@ -55,6 +55,7 @@ The light uses these names. All others are free, up to 24 letters, digits and `_
 | `ON`, `OFF` | power | required |
 | `PLUS`, `MINUS` | brighter, darker | required |
 | `WARMER`, `COLDER` | color temperature | both or none |
+| `UP_LIGHT`, `DOWN_LIGHT`, `BOTH`, `SELECT` | upper light, lower light, both, choose which one to dim | only for a lamp with [upper and lower light](#upper-and-lower-light) |
 | `NIGHT` | night light | optional, the light then shows lowest brightness and warmest color |
 
 ## Light
@@ -75,9 +76,43 @@ light:
 | `warm_white_color_temperature` | `2200 K` | Warmest color |
 | `color_keys` | empty | Keys that jump to a fixed color, for example `K3000: 3000 K`. Used where they are faster than steps |
 | `night_exit` | none | Key that brings the normal light back after `NIGHT` |
+| `upper`, `lower` | none | Two more lights, see [below](#upper-and-lower-light) |
 
 All options of the [ESPHome light](https://esphome.io/components/light/) work too. Transitions have no effect, because the lamp
 moves in steps of its own.
+
+### Upper and lower light
+
+Some lamps, like the PURE Clipse, have an upper and a lower light. With `upper` and `lower` you get three lights in Home
+Assistant: the whole lamp and one for each part, each with its own brightness and color.
+
+```yaml
+light:
+  - platform: neuhaus_remote
+    name: "Lamp"
+    remote: my_remote
+    steps: 14
+    upper:
+      name: "Upper light"
+    lower:
+      name: "Lower light"
+```
+
+- All of these keys are needed: `ON`, `OFF`, `PLUS`, `MINUS`, `WARMER`, `COLDER`, `UP_LIGHT`, `DOWN_LIGHT`, `BOTH` and
+  `SELECT`.
+- Turning on the whole lamp turns on both parts. Its brightness and color go to the parts that are on, and it shows
+  their average.
+- While both parts are on, the lamp only changes one of them after `SELECT`. It blinks once for the lower and twice for
+  the upper light. That is why a change starts about half a second after you let go of the slider.
+- `night_exit` and `color_keys` cannot be used here. After `NIGHT`, `BOTH` is sent automatically.
+- After the first installation, set the whole lamp to 50 %, then to 100 %, and once to the warmest color.
+
+`upper` and `lower` accept all options of the [ESPHome light](https://esphome.io/components/light/), for example
+`restore_mode`. One more option belongs to the lamp itself:
+
+| Option | Default | Description |
+|---|---|---|
+| `select_timeout` | `2s` | How long after the last step the choice made with `SELECT` is still used. Must be shorter than the time after which your lamp forgets it |
 
 ## Actions
 
