@@ -70,6 +70,8 @@ struct Lamp {
       if (!(this->lit & (1 << i)) || !(this->focus & (1 << i)))
         continue;
       auto move = [](int &value, int change) { value = std::max(0, std::min(STEPS, value + change)); };
+      if (this->focus != 3)
+        this->focus_at = now_ms;  // keeps the choice alive
       move(this->level[i], (key == "PLUS") - (key == "MINUS"));
       move(this->color[i], (key == "WARMER") - (key == "COLDER"));
     }
@@ -275,6 +277,14 @@ int main() {
     s.run();
     CHECK(!s.real.night && s.real.lit == 3);
     CHECK(s.real.level[0] == 8 && s.real.level[1] == 8 && s.real.color[0] == 3 && s.real.color[1] == 3);
+    AGREE(s);
+  }
+  {  // a big change of brightness and color: still one choice
+    Setup s;
+    s.turn_on(s.upper_state, 0, STEPS);
+    s.run();
+    CHECK(s.real.level[1] == 0 && s.real.color[1] == STEPS && s.real.level[0] == STEPS && s.real.color[0] == 7);
+    CHECK(s.real.count("SELECT") == 2 && s.real.count("BOTH") == 0);
     AGREE(s);
   }
   {  // dragging the slider: one choice, not one per value (the lamp blinks at every SELECT)

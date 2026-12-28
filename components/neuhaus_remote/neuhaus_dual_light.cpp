@@ -275,7 +275,7 @@ bool NeuhausDualLight::step_() {
     return false;
 
   if (this->lit_ == BOTH_PARTS) {
-    // The age counts from the first SELECT: it is not known whether other keys keep the choice alive
+    // Every key keeps the choice alive, so one SELECT at the start is enough
     const bool fresh = this->own_focus_ && millis() - this->focus_at_ < this->select_ms_;
     if (this->focus_ != BOTH_PARTS && !(fresh && (this->focus_ == part || this->focus_ == LOWER))) {
       this->focus_ = BOTH_PARTS;
@@ -286,12 +286,10 @@ bool NeuhausDualLight::step_() {
     if (this->focus_ == BOTH_PARTS && millis() - this->command_at_ < SETTLE_MS)
       return false;
     if (this->focus_ != part) {  // the first SELECT chooses the lower light, the next one the upper light
-      if (this->focus_ == BOTH_PARTS)
-        this->focus_at_ = millis();
       this->focus_ = this->focus_ == BOTH_PARTS ? LOWER : UPPER;
       this->own_focus_ = true;
       this->send_("SELECT", STEP_MS);
-      this->pause_at_ = millis();
+      this->focus_at_ = this->pause_at_ = millis();
       this->pause_ms_ = SELECT_GAP_MS;
       return true;
     }
@@ -302,6 +300,7 @@ bool NeuhausDualLight::step_() {
   const int direction = track.direction();
   track.step(this->steps_);
   send_step(level, direction);
+  this->focus_at_ = millis();
   return true;
 }
 
