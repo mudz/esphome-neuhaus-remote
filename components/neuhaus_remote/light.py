@@ -19,8 +19,15 @@ CONF_REMOTE = "remote"
 CONF_STEPS = "steps"
 CONF_NIGHT_EXIT = "night_exit"
 CONF_COLOR_KEYS = "color_keys"
+CONF_UPPER = "upper"
+CONF_LOWER = "lower"
+CONF_SELECT_TIMEOUT = "select_timeout"
 
 NeuhausLight = ns.class_("NeuhausLight", light.LightOutput, cg.Component)
+NeuhausPartLight = ns.class_("NeuhausPartLight", light.LightOutput)
+NeuhausDualLight = ns.class_("NeuhausDualLight", NeuhausPartLight, cg.Component)
+Part = ns.enum("Part")
+PARTS = {CONF_UPPER: Part.UPPER, CONF_LOWER: Part.LOWER}
 
 
 def color_keys(value):
@@ -39,6 +46,27 @@ def check_range(config):
     return config
 
 
+def check_parts(config):
+    if (CONF_UPPER in config) != (CONF_LOWER in config):
+        raise cv.Invalid("'upper' and 'lower' belong together")
+    if CONF_UPPER not in config:
+        if CONF_SELECT_TIMEOUT in config:
+            raise cv.Invalid("'select_timeout' is only for lamps with 'upper' and 'lower'")
+        return config
+    for key in (CONF_NIGHT_EXIT, CONF_COLOR_KEYS):
+        if config.get(key):
+            raise cv.Invalid(f"'{key}' cannot be used together with 'upper' and 'lower'")
+    config[CONF_OUTPUT_ID].type = NeuhausDualLight
+    return config
+
+
+PART_SCHEMA = light.BRIGHTNESS_ONLY_LIGHT_SCHEMA.extend(
+    {
+        cv.GenerateID(CONF_OUTPUT_ID): cv.declare_id(NeuhausPartLight),
+        cv.Optional(CONF_DEFAULT_TRANSITION_LENGTH, default="0s"): cv.positive_time_period_milliseconds,
+    }
+)
+
 CONFIG_SCHEMA = cv.All(
     light.BRIGHTNESS_ONLY_LIGHT_SCHEMA.extend(
         {
@@ -53,9 +81,18 @@ CONFIG_SCHEMA = cv.All(
             cv.Optional(CONF_NIGHT_EXIT): key_name,
             # Keys that jump to a fixed color temperature
             cv.Optional(CONF_COLOR_KEYS, default={}): color_keys,
+            # Lamps with an upper and a lower light: one more light entity for each
+            cv.Optional(CONF_UPPER): PART_SCHEMA,
+            cv.Optional(CONF_LOWER): PART_SCHEMA,
+            # How long the lamp surely remembers what SELECT has chosen
+            cv.Optional(CONF_SELECT_TIMEOUT): cv.All(
+                cv.positive_time_period_milliseconds,
+                cv.Range(min=cv.TimePeriod(milliseconds=1500), max=cv.TimePeriod(seconds=10)),
+            ),
         }
     ).extend(cv.COMPONENT_SCHEMA),
     check_range,
+    check_parts,
 )
 
 
@@ -66,6 +103,8 @@ def _final_validate(config):
     needed = {"ON", "OFF", "PLUS", "MINUS", *config[CONF_COLOR_KEYS]}
     if CONF_NIGHT_EXIT in config:
         needed.add(config[CONF_NIGHT_EXIT])
+    if CONF_UPPER in config:
+        needed |= {"WARMER", "COLDER", "UP_LIGHT", "DOWN_LIGHT", "BOTH", "SELECT"}
     if "WARMER" in keys or "COLDER" in keys or config[CONF_COLOR_KEYS]:
         needed |= {"WARMER", "COLDER"}
     missing = sorted(needed - set(keys))
@@ -90,4 +129,11 @@ async def to_code(config):
         cg.add(var.add_color_key(key, value))
     if CONF_NIGHT_EXIT in config:
         cg.add(var.set_night_exit(config[CONF_NIGHT_EXIT]))
+    for name, part in PARTS.items():
+        if name in config:
+            part_var = cg.new_Pvariable(config[name][CONF_OUTPUT_ID])
+            await light.register_light(part_var, config[name])
+            cg.add(var.set_part(part, part_var))
+    if CONF_SELECT_TIMEOUT in config:
+        cg.add(var.set_select_timeout(config[CONF_SELECT_TIMEOUT].total_milliseconds))
     cg.add(var.set_remote(await cg.get_variable(config[CONF_REMOTE])))

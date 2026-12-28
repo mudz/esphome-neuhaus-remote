@@ -34,6 +34,10 @@ jobs:
         run: >-
           g++ -std=c++17 -Wall -Wextra -Wno-unused-parameter -Werror -Itests/mocks -o /tmp/test_light
           tests/test_light.cpp components/neuhaus_remote/neuhaus_light.cpp && /tmp/test_light
+      - name: Upper and lower light
+        run: >-
+          g++ -std=c++17 -Wall -Wextra -Wno-unused-parameter -Werror -Itests/mocks -o /tmp/test_dual_light
+          tests/test_dual_light.cpp components/neuhaus_remote/neuhaus_dual_light.cpp && /tmp/test_dual_light
       - name: Configurations
         run: >-
           docker run --rm -v "$PWD":/repo:ro --entrypoint python3
