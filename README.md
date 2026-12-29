@@ -4,14 +4,15 @@
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![ESPHome](https://img.shields.io/badge/ESPHome-2026.10%2B-black.svg)](https://esphome.io)
 
-Control Neuhaus lamps that only have a 2.4 GHz remote from Home Assistant. An ESP32 with a small radio board learns the
-keys of your remote and then sends them itself. You do not have to open the lamp.
+Control Neuhaus lamps that only have a 2.4 GHz remote from Home Assistant. An ESP32 with a small radio board reads the
+ID of your remote from one key press and then sends all its keys itself. You do not have to open the lamp.
 
 ![The finished transmitter in its 3D-printed case](docs/images/transmitter.jpg)
 
 - **On/off, brightness and color temperature** as a normal light in Home Assistant
 - **Upper and lower light separately**, for lamps that have both
-- **Learn mode** for your own remote, no special measuring equipment needed
+- **One key press** to set up your own remote, no special measuring equipment needed
+- **Library of lamps**, [easy to extend](CONTRIBUTING.md#add-your-lamp-to-the-library)
 - **The original remote keeps working**, and Home Assistant follows it
 - **Local only**, no cloud and no account
 
@@ -31,10 +32,10 @@ flowchart LR
 
 ## Tested lamps
 
-| Lamp | Article number | Steps | Remote |
-|---|---|---|---|
-| Neuhaus PURE Clipse, pendant with upper and lower light | 100.587.xx | 14 | E0040155, keys for the upper and lower light |
-| Neuhaus PURE Popup, pendant | 100.588.xx | 11 | same layout, but keys for 2200, 3000, 4000 and 5000 K |
+| Lamp | `model` | Article number | Steps | Remote |
+|---|---|---|---|---|
+| Neuhaus PURE Clipse, pendant with upper and lower light | `pure_clipse` | 100.587.xx | 14 | E0040155, keys for the upper and lower light |
+| Neuhaus PURE Popup, pendant | `pure_popup` | 100.588.xx | 11 | same layout, but keys for 2200, 3000, 4000 and 5000 K |
 
 Both work. `xx` stands for the color of the lamp, tested in mystic grey. Other models may use a different radio. Learn
 mode only receives, so you can safely find out. Please [report your
@@ -88,13 +89,13 @@ One VCC and one GND are enough, GDO0 and GDO2 stay free. If the labels on your b
 You need:
 
 - a lamp that is already [paired with its original remote](docs/troubleshooting.md#pair-the-lamp-with-its-original-remote)
-  and reacts to it
+  and reacts to it. Without the remote, see [Without the original remote](docs/configuration.md#without-the-original-remote)
 - [ESPHome](https://esphome.io/guides/getting_started_hassio/) 2026.10 or newer, either as the app in Home Assistant or on
   your computer
 
-There are two steps: first the ESP32 learns your remote, then it gets a second configuration for the lamp.
+There are two steps: first the ESP32 finds out the ID of your remote, then it gets a second configuration for the lamp.
 
-### 1. Learn your remote
+### 1. Read your remote
 
 1. Create a new device in ESPHome with the content of [`learn.yaml`](examples/learn.yaml). Add the values from
    [`secrets.example.yaml`](examples/secrets.example.yaml) to your ESPHome secrets and fill in your own.
@@ -104,52 +105,33 @@ There are two steps: first the ESP32 learns your remote, then it gets a second c
    ```
 3. Add the new device to Home Assistant and open its log in ESPHome. It should say `CC2500 ok` and `Learn mode is on`. Lines
    with `RX` are normal, they show everything the radio receives.
-4. Hold each key of the original remote for **2 seconds**, 1 to 2 m from the antenna. Wait for the result before the next
-   key, and **write down the order**, for example: 1 on, 2 off, 3 brighter, 4 darker, 5 warmer, 6 colder.
-   ```text
-   KEY_1 learned (26/29/27 frames). Next key.
-   KEY_2 learned (18/26/29 frames). Next key.
-   ```
-   The lamp reacts too, that is normal.
-5. Press **Learn finish** on the device page in Home Assistant. The log now shows your remote:
+4. Hold **ON** of the original remote for **2 seconds**, 1 to 2 m from the antenna. The log now shows your remote:
    ```text
      remotes:
        - id: my_remote
-         address: "0123456789AB"
-         keys:
-           "KEY_1": "38B4E652E44D..."
-           "KEY_2": "2B902F8911E8..."
+         remote_id: 0x5A
+         model: pure_clipse
    ```
-   Copy these lines, without the time and `[neuhaus_remote]` in front of them. They are lost when the ESP32 restarts.
+   Copy these lines, without the time and `[neuhaus_remote]` in front of them.
+
+If the log says that your lamp is new or that the remote is unknown, see
+[Lamps that are not in the library](docs/configuration.md#lamps-that-are-not-in-the-library).
 
 ### 2. Set up the lamp
 
 1. Replace the configuration of the device with the content of [`lamp.yaml`](examples/lamp.yaml).
-2. Replace the made-up `remotes:` block with yours, and give the keys their names in the order you wrote down:
-   ```yaml
-   neuhaus_remote:
-     # the lines with the pins stay as they are
-     remotes:
-       - id: my_remote
-         address: "0123456789AB"
-         keys:
-           "ON": "38B4E652E44D..."   # was KEY_1
-           "OFF": "2B902F8911E8..."  # was KEY_2
-   ```
-   The light needs `ON`, `OFF`, `PLUS` (brighter) and `MINUS` (darker), and for color temperature also `WARMER` and
-   `COLDER`. See [key names](docs/configuration.md#key-names) for the others.
-3. Set `steps`: dim the lamp to its darkest with the original remote, then count the short presses until it no longer gets
-   brighter.
-4. Optional: turn on the commented lines for the upper and lower light, color keys, night light and other buttons, if
-   your remote has them.
-5. Install it again, now also possible over Wi-Fi. Set the light once to 100 % and once to the warmest color, so the lamp
+2. Replace the made-up `remotes:` block with yours.
+3. Optional: turn on the commented lines for the upper and lower light, night light and other buttons, if your remote has
+   them.
+4. Install it again, now also possible over Wi-Fi. Set the light once to 100 % and once to the warmest color, so the lamp
    and Home Assistant agree.
 
 If something does not work, see [Troubleshooting](docs/troubleshooting.md).
 
 > [!IMPORTANT]
-> **Keep your codes private.** The lamps have no protection: anyone in radio range who has the codes can switch them.
-> Do not post them in issues.
+> **The lamps have no protection.** There are only 256 remote IDs, so anyone in radio range with the right hardware can
+> switch such a lamp, with or without this project. Do not use one where that would be a problem, and do not post your
+> `remote_id` or recorded codes in issues.
 
 ## Documentation
 
@@ -169,12 +151,12 @@ While a key is held, the remote repeats a 20-byte frame every 21 ms on each of t
 It uses 2-FSK at 250 kBaud, so a high tone is a 1 and a low tone is a 0.
 
 ```text
-55 19 90 12 | aa aa aa aa aa aa | kk kk kk kk kk kk kk kk kk kk
-fixed         address             key code
+55 19 90 12 20 CC | 14 bytes: length, remote ID, key, channel, sum, CRC
+fixed               with error correction, so they look random
 ```
 
-Each key has a different code on each channel and on each remote. How the codes are calculated is not known, so this
-project learns them. [More about the protocol](docs/protocol.md)
+The frames are not encrypted: a remote is only its ID from 0 to 255, and a key is a number.
+[More about the protocol](docs/protocol.md)
 
 ## Case
 

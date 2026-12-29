@@ -1,4 +1,5 @@
 #include "neuhaus_remote.h"
+#include <algorithm>
 #include <cstring>
 #include "esphome/core/application.h"
 #include "esphome/core/log.h"
@@ -40,10 +41,24 @@ static std::string to_hex(const uint8_t *data, size_t len) {
 
 // ---- Remote ----
 
-Remote::Remote(NeuhausRadio *radio, const std::string &name, const std::string &address) : radio_(radio), name_(name) {
-  parse_hex(address, this->address_, ADDRESS_LEN);
+void Remote::set_remote_id(uint8_t remote_id) {
+  uint8_t frame[FRAME_LEN];
+  Codec::encode({remote_id, 0, 0}, frame);
+  memcpy(this->address_, frame, ADDRESS_LEN);  // does not depend on the key
+  this->remote_id_ = remote_id;
 }
-void Remote::add_key(const std::string &name, const std::string &code) {
+void Remote::set_address(const std::string &address) { parse_hex(address, this->address_, ADDRESS_LEN); }
+void Remote::add_key(const std::string &name, uint8_t number) {
+  Key key;
+  key.name = name;
+  for (int ch = 0; ch < CHANNELS; ch++) {
+    uint8_t frame[FRAME_LEN];
+    Codec::encode({this->remote_id_, number, ch}, frame);
+    memcpy(key.body[ch], frame + ADDRESS_LEN, BODY_LEN);
+  }
+  this->keys_.push_back(key);
+}
+void Remote::add_code(const std::string &name, const std::string &code) {
   Key key;
   key.name = name;
   parse_hex(code, &key.body[0][0], CHANNELS * BODY_LEN);
@@ -189,7 +204,12 @@ void NeuhausRadio::loop() {
       int rssi = (int8_t) b[FRAME_LEN] / 2 - 71;
       if (this->learning_) {
         ESP_LOGD(TAG, "RX %u MHz %s %d dBm", (unsigned) MHZ[this->rx_ch_], to_hex(b, FRAME_LEN).c_str(), rssi);
-        this->learner_.add(this->rx_ch_, b, millis());
+        Packet packet;
+        if (Codec::decode(b, &packet)) {
+          this->learn_packet_(packet);
+        } else if (this->found_keys_.empty() || millis() - this->packet_at_ > 2000) {
+          this->learner_.add(this->rx_ch_, b, millis());
+        }
       } else {
         this->heard_(b);
       }
@@ -248,14 +268,55 @@ void NeuhausRadio::learn_start() {
     return;
   }
   this->learner_.reset();
+  this->found_keys_.clear();
   this->learning_ = true;
-  ESP_LOGW(TAG, "LEARN MODE. Hold each key of the original remote for 2 seconds, 1 to 2 m from the antenna.");
-  ESP_LOGW(TAG, "Wait for the result after each key and note the order. Then press 'Learn finish'.");
+  ESP_LOGW(TAG, "LEARN MODE. Hold ON of the original remote for 2 seconds, 1 to 2 m from the antenna.");
+}
+
+// A frame the codec can read: sum and CRC are right, so one is enough
+void NeuhausRadio::learn_packet_(const Packet &packet) {
+  this->packet_at_ = millis();
+  this->learner_.forget();
+  if (!this->found_keys_.empty() && packet.remote_id != this->found_id_) {
+    ESP_LOGW(TAG, "This is another remote");
+    this->found_keys_.clear();
+  }
+  this->found_id_ = packet.remote_id;
+  auto &keys = this->found_keys_;
+  if (std::find(keys.begin(), keys.end(), packet.key) != keys.end())
+    return;
+  keys.push_back(packet.key);
+  this->print_remote_();
+}
+
+void NeuhausRadio::print_remote_() {
+  auto &keys = this->found_keys_;
+  auto model = std::find_if(this->models_.begin(), this->models_.end(),
+                            [&keys](auto &m) { return std::find(keys.begin(), keys.end(), m.second) != keys.end(); });
+  if (model != this->models_.end()) {
+    ESP_LOGW(TAG, "Remote found. Copy this below 'neuhaus_remote:' and keep it private: it controls your lamp.");
+  } else {
+    ESP_LOGW(TAG, "Remote found, but this key is not ON of a known lamp. Press ON. If it was ON, your lamp is new:");
+    ESP_LOGW(TAG, "press the other keys too, note the order, and rename them.");
+  }
+  ESP_LOGW(TAG, "  remotes:");
+  ESP_LOGW(TAG, "    - id: my_remote");
+  ESP_LOGW(TAG, "      remote_id: 0x%02X", this->found_id_);
+  if (model != this->models_.end()) {
+    ESP_LOGW(TAG, "      model: %s", model->first.c_str());
+    return;
+  }
+  ESP_LOGW(TAG, "      keys:");
+  for (size_t i = 0; i < keys.size(); i++)
+    ESP_LOGW(TAG, "        \"KEY_%u\": 0x%02X", (unsigned) i + 1, keys[i]);
 }
 
 void NeuhausRadio::learned_(const Learned &r) {
   switch (r.status) {
     case Learned::OK:
+      if (r.index == 0)
+        ESP_LOGW(TAG,
+                 "Unknown kind of remote: hold every key for 2 seconds, note the order, then press 'Learn finish'.");
       ESP_LOGW(TAG, "KEY_%d learned (%d/%d/%d frames). Next key.", r.index + 1, r.frames[0], r.frames[1], r.frames[2]);
       break;
     case Learned::DUPLICATE:
@@ -280,6 +341,11 @@ void NeuhausRadio::learn_finish() {
     return;
   }
   auto &keys = this->learner_.keys();
+  if (!this->found_keys_.empty()) {
+    this->print_remote_();
+    this->learning_ = this->remotes_.empty();
+    return;
+  }
   if (keys.empty()) {
     ESP_LOGW(TAG, "No key learned yet, learn mode stays on");
     return;

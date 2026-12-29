@@ -6,7 +6,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        **Do not post the address or key codes of your remote.** Anyone near your home could switch your lamps with them.
+        **Do not post the `remote_id`, address or key codes of your remote.** Anyone near your home could switch your lamps with them.
   - type: input
     id: lamp
     attributes:
@@ -28,7 +28,7 @@ body:
       label: Result
       options:
         - Everything works
-        - Keys are learned, but the lamp does not react
+        - The remote is found, but the lamp does not react
         - Learn mode receives nothing
         - Something else
     validations:
@@ -38,6 +38,14 @@ body:
     attributes:
       label: Steps from darkest to brightest
       placeholder: "14"
+  - type: textarea
+    id: keys
+    attributes:
+      label: Key numbers
+      description: Only if learn mode says that your lamp is new. One line per key, without the remote_id
+      placeholder: |
+        ON 0xD5
+        OFF 0xD8
   - type: textarea
     id: notes
     attributes:

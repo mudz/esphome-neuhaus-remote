@@ -1,12 +1,14 @@
 #pragma once
 #include <functional>
 #include <string>
+#include <utility>
 #include <vector>
 #include "esphome/components/spi/spi.h"
 #include "esphome/core/automation.h"
 #include "esphome/core/component.h"
 #include "esphome/core/hal.h"
 #include "esphome/core/helpers.h"
+#include "codec.h"
 #include "learner.h"
 
 namespace esphome {
@@ -19,11 +21,14 @@ struct Key {
 
 class NeuhausRadio;
 
-// One learned remote: its address and keys
+// One remote: its address and keys, either calculated from its ID and key numbers or as recorded codes
 class Remote {
  public:
-  Remote(NeuhausRadio *radio, const std::string &name, const std::string &address);
-  void add_key(const std::string &name, const std::string &code);
+  Remote(NeuhausRadio *radio, const std::string &name) : radio_(radio), name_(name) {}
+  void set_remote_id(uint8_t remote_id);
+  void set_address(const std::string &address);
+  void add_key(const std::string &name, uint8_t number);  // after set_remote_id()
+  void add_code(const std::string &name, const std::string &code);
   bool has_key(const std::string &name) const { return this->find_(name) != nullptr; }
   // Send a key as if it was held for `ms`
   void send(const std::string &name, uint32_t ms);
@@ -38,6 +43,7 @@ class Remote {
   const Key *find_(const std::string &name) const;
   NeuhausRadio *radio_;
   std::string name_;
+  uint8_t remote_id_{0};
   uint8_t address_[ADDRESS_LEN]{};
   std::vector<Key> keys_;
   CallbackManager<void(std::string)> on_key_, on_step_;
@@ -50,6 +56,8 @@ class NeuhausRadio : public Component,
   void set_pa_en(GPIOPin *pin) { this->pa_ = pin; }
   void set_lna_en(GPIOPin *pin) { this->lna_ = pin; }
   void set_power(uint8_t power) { this->power_ = power; }
+  // Library entry, so learn mode can name the model: they differ in the number of ON
+  void add_model(const std::string &name, uint8_t on) { this->models_.push_back({name, on}); }
   void add_remote(Remote *remote) { this->remotes_.push_back(remote); }
   void setup() override;
   void loop() override;
@@ -71,13 +79,19 @@ class NeuhausRadio : public Component,
   void tx_setup_();
   void heard_(const uint8_t *frame);
   void learned_(const Learned &r);
+  void learn_packet_(const Packet &packet);
+  void print_remote_();
 
   GPIOPin *pa_{nullptr}, *lna_{nullptr};
   uint8_t power_{0xC6}, part_{0}, version_{0};
   int bad_registers_{0};
   bool ok_{false}, learning_{false};
   std::vector<Remote *> remotes_;
+  std::vector<std::pair<std::string, uint8_t>> models_;
   Learner learner_;
+  std::vector<uint8_t> found_keys_;  // learn mode: key numbers of the remote found_id_
+  uint8_t found_id_{0};
+  uint32_t packet_at_{0};
   const Key *heard_key_{nullptr};
   uint32_t heard_at_{0}, step_at_{0}, rx_since_{0};
   int rx_ch_{0};

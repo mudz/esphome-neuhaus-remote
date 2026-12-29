@@ -41,9 +41,11 @@ class Learner {
     keys_.clear();
     this->clear_();
   }
+  void forget() { this->clear_(); }  // drop the frames of the current key press
   const std::vector<Learned> &keys() const { return keys_; }
 
-  // frame: address + key bytes. There is no checksum, so only frames that repeat count.
+  // frame: address + key bytes. For remotes the codec cannot read, so there is no checksum: only frames that repeat
+  // count.
   void add(int ch, const uint8_t *frame, uint32_t now) {
     if (ch < 0 || ch >= CHANNELS || is_flat_(frame))
       return;

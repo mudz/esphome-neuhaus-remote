@@ -24,25 +24,62 @@ Both parts are real recordings made with ESP-SDR.
 
 ## Frame
 
-```
-55 19 90 12 | aa aa aa aa aa aa | kk kk kk kk kk kk kk kk kk kk
-fixed         address             key code
+```text
+55 19 90 12 20 CC | cc cc cc cc cc cc cc cc cc cc cc cc cc cc
+fixed               7 bytes of data, coded into 14
 ```
 
-- **Fixed part:** the same on both remotes. The CC2500 uses `90 12` as sync word.
-- **Address:** 6 bytes. The first 4 were the same on both remotes, the last 2 were different.
-- **Key code:** 10 bytes, different for each key, each channel **and** each remote. A key therefore has three codes.
-  They look scrambled; how they are calculated is not known. That is why this project learns them instead.
+The CC2500 uses `90 12` as sync word. The data:
+
+| Byte | Content |
+|---|---|
+| 0 | Length, always `07` |
+| 1 | Remote ID |
+| 2 | Key number, see below |
+| 3 | Channel: 2405 MHz = `01`, 2419 MHz = `00`, 2476 MHz = `02` |
+| 4 | Sum of bytes 0 to 3 |
+| 5, 6 | CRC-16, polynomial `0x1021`, start value `0xFFFF`, over `19 90 12 20 CC` and bytes 0 to 4 |
+
+They are sent, highest bit first, after three steps:
+
+1. **Error correction:** convolutional code with rate 1/2 and constraint length 3, polynomials 7 and 5 (octal), starting at
+   zero. Each bit becomes two, so the 7 bytes become 14.
+2. **Interleaving:** each 16 bits are written into a 4 x 4 table row by row and read column by column.
+3. **Whitening:** XOR with the PN9 sequence (x⁹ + x⁵ + 1, starting with all ones): `FF 87 B8 59 ...`
+
+[`codec.h`](../components/neuhaus_remote/codec.h) does this in both directions. All 72 codes recorded from two remotes come
+out exactly the same. A PURE Popup was also paired with a made-up remote ID and obeyed its calculated codes.
+
+Only two remotes were examined, so the fixed parts may be different on others.
+
+### Key numbers
+
+| Number | PURE Clipse | PURE Popup |
+|---|---|---|
+| `D1` | upper light | 4000 K |
+| `D2` | lower light | 2200 K |
+| `D3` | warmer | warmer |
+| `D4` | timer | timer |
+| `D5` | **on** | not used, the lamp ignores it |
+| `D6` | brighter | brighter |
+| `D7` | both lights | 5000 K |
+| `D8` | off | off |
+| `D9` | darker | darker |
+| `DA` | night light | night light |
+| `DB` | select | 3000 K |
+| `DC` | colder | colder |
+| `CD` | not used | **on** |
 
 **Pairing:** according to the manual, a lamp is paired by pressing ON on the remote within 5 seconds after it gets power. It
-flashes once to confirm. One remote can control any number of lamps, but a lamp only obeys one remote. Presumably the lamp
-remembers the address of the remote; this step was not recorded. This project uses the address and codes of the already
-paired remote, so it does not have to be paired itself.
+flashes once to confirm. One remote can control any number of lamps, but a lamp only obeys one remote: it remembers its ID.
+This also works with a [made-up ID](configuration.md#without-the-original-remote).
 
-There is no known checksum, and reception is rarely perfect: at -65 to -75 dBm only about one frame in four
-arrived without a bit error. Two different keys of a remote differ in at least 19 of 128 bits. Learn mode therefore
-collects all frames within 6 bits of each other, takes the majority for each bit, and needs at least 5 frames on each
-channel.
+**Reception** is rarely perfect: at -65 to -75 dBm only about one frame in four arrived without a bit error. The error
+correction repairs any two wrong bits and most cases with five.
+
+**Learn mode** needs a single frame with correct sum and CRC. For remotes that send something else in the same frame
+format, it records the codes instead: it collects all frames within 6 bits of each other, takes the majority for each bit,
+and needs at least 5 frames on each channel.
 
 ## Behavior of the lamps
 

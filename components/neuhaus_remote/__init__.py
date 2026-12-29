@@ -1,4 +1,7 @@
-"""Learns the keys of a Neuhaus 2.4 GHz remote and sends them with a CC2500 radio. Never sends by itself at boot."""
+"""Calculates or learns the keys of a Neuhaus 2.4 GHz remote and sends them with a CC2500 radio.
+
+Never sends by itself at boot.
+"""
 
 import re
 
@@ -6,7 +9,9 @@ import esphome.codegen as cg
 import esphome.config_validation as cv
 from esphome import automation, pins
 from esphome.components import spi
-from esphome.const import CONF_ID, CONF_KEY, CONF_TRIGGER_ID
+from esphome.const import CONF_ID, CONF_KEY, CONF_MODEL, CONF_TRIGGER_ID
+
+from .models import MODELS
 
 DEPENDENCIES = ["spi"]
 MULTI_CONF = False
@@ -17,6 +22,7 @@ CONF_TX_POWER = "tx_power"
 CONF_REMOTES = "remotes"
 CONF_ADDRESS = "address"
 CONF_KEYS = "keys"
+CONF_REMOTE_ID = "remote_id"
 CONF_ON_KEY = "on_key"
 CONF_HOLD = "hold"
 
@@ -53,11 +59,10 @@ def hex_string(digits):
     return validator
 
 
-def keys_schema(value):
+def keys_schema(value, code):
     if not isinstance(value, dict) or not value:
-        raise cv.Invalid("Expected a list of 'NAME: \"code\"' lines from learn mode")
+        raise cv.Invalid("Expected a list of 'NAME: number' or 'NAME: \"code\"' lines from learn mode")
     result = {}
-    code = sensitive(hex_string(60))
     for name, data in value.items():
         with cv.prepend_path(name):
             name = key_name(name)
@@ -67,16 +72,43 @@ def keys_schema(value):
     return result
 
 
-REMOTE_SCHEMA = cv.Schema(
-    {
-        cv.Required(CONF_ID): cv.declare_id(Remote),
-        cv.Required(CONF_ADDRESS): sensitive(hex_string(12)),
-        cv.Required(CONF_KEYS): keys_schema,
-        # The original remote was used: once per key press, x = key name
-        cv.Optional(CONF_ON_KEY): automation.validate_automation(
-            {cv.GenerateID(CONF_TRIGGER_ID): cv.declare_id(KeyTrigger)}
-        ),
-    }
+def remote_keys(config):
+    """Afterwards "keys" has all keys: numbers with a remote_id, recorded codes with an address."""
+    if CONF_ADDRESS in config:
+        if CONF_MODEL in config:
+            raise cv.Invalid("'model' needs 'remote_id' instead of 'address'")
+        if CONF_KEYS not in config:
+            raise cv.Invalid("'address' needs the recorded 'keys'")
+        code = sensitive(hex_string(60))
+    else:
+        if CONF_MODEL not in config and CONF_KEYS not in config:
+            raise cv.Invalid(f"'remote_id' needs a 'model' ({', '.join(MODELS)}) or your own 'keys'")
+        code = cv.hex_uint8_t
+    keys = dict(MODELS[config[CONF_MODEL]]["keys"]) if CONF_MODEL in config else {}
+    if CONF_KEYS in config:
+        with cv.prepend_path(CONF_KEYS):
+            keys.update(keys_schema(config[CONF_KEYS], code))
+    return {**config, CONF_KEYS: keys}
+
+
+REMOTE_SCHEMA = cv.All(
+    cv.Schema(
+        {
+            cv.Required(CONF_ID): cv.declare_id(Remote),
+            # Calculated codes: ID of the remote, and the keys from the library (models.py) and/or as numbers
+            cv.Optional(CONF_REMOTE_ID): sensitive(cv.hex_uint8_t),
+            cv.Optional(CONF_MODEL): cv.one_of(*MODELS, lower=True),
+            # Recorded codes: address and 60 digits per key
+            cv.Optional(CONF_ADDRESS): sensitive(hex_string(12)),
+            cv.Optional(CONF_KEYS): dict,
+            # The original remote was used: once per key press, x = key name
+            cv.Optional(CONF_ON_KEY): automation.validate_automation(
+                {cv.GenerateID(CONF_TRIGGER_ID): cv.declare_id(KeyTrigger)}
+            ),
+        }
+    ),
+    cv.has_exactly_one_key(CONF_REMOTE_ID, CONF_ADDRESS),
+    remote_keys,
 )
 
 CONFIG_SCHEMA = (
@@ -102,11 +134,18 @@ async def to_code(config):
     cg.add(var.set_pa_en(await cg.gpio_pin_expression(config[CONF_PA_EN_PIN])))
     cg.add(var.set_lna_en(await cg.gpio_pin_expression(config[CONF_LNA_EN_PIN])))
     cg.add(var.set_power(config[CONF_TX_POWER]))
+    for name, model in MODELS.items():
+        cg.add(var.add_model(name, model["keys"]["ON"]))
     for conf in config[CONF_REMOTES]:
-        remote = cg.new_Pvariable(conf[CONF_ID], var, str(conf[CONF_ID]), conf[CONF_ADDRESS])
+        remote = cg.new_Pvariable(conf[CONF_ID], var, str(conf[CONF_ID]))
+        calculated = CONF_REMOTE_ID in conf
+        if calculated:
+            cg.add(remote.set_remote_id(conf[CONF_REMOTE_ID]))
+        else:
+            cg.add(remote.set_address(conf[CONF_ADDRESS]))
         cg.add(var.add_remote(remote))
         for name, code in conf[CONF_KEYS].items():
-            cg.add(remote.add_key(name, code))
+            cg.add(remote.add_key(name, code) if calculated else remote.add_code(name, code))
         for trigger_conf in conf.get(CONF_ON_KEY, []):
             trigger = cg.new_Pvariable(trigger_conf[CONF_TRIGGER_ID], remote)
             await automation.build_automation(trigger, [(cg.std_string, "x")], trigger_conf)

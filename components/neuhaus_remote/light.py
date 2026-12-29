@@ -8,11 +8,13 @@ from esphome.const import (
     CONF_COLD_WHITE_COLOR_TEMPERATURE,
     CONF_DEFAULT_TRANSITION_LENGTH,
     CONF_ID,
+    CONF_MODEL,
     CONF_OUTPUT_ID,
     CONF_WARM_WHITE_COLOR_TEMPERATURE,
 )
 
 from . import CONF_KEYS, CONF_REMOTES, Remote, key_name, ns
+from .models import MODELS
 
 DEPENDENCIES = ["neuhaus_remote"]
 CONF_REMOTE = "remote"
@@ -40,7 +42,7 @@ def check_range(config):
     cold, warm = config[CONF_COLD_WHITE_COLOR_TEMPERATURE], config[CONF_WARM_WHITE_COLOR_TEMPERATURE]
     if cold >= warm:
         raise cv.Invalid("cold_white_color_temperature must be colder (more Kelvin) than the warm one")
-    for key, value in config[CONF_COLOR_KEYS].items():
+    for key, value in config.get(CONF_COLOR_KEYS, {}).items():
         if not cold - 1 <= value <= warm + 1:
             raise cv.Invalid(f"{key} is outside the cold/warm range", path=[CONF_COLOR_KEYS])
     return config
@@ -74,13 +76,14 @@ CONFIG_SCHEMA = cv.All(
             # The lamp moves in steps of its own, a transition has no effect
             cv.Optional(CONF_DEFAULT_TRANSITION_LENGTH, default="0s"): cv.positive_time_period_milliseconds,
             cv.Required(CONF_REMOTE): cv.use_id(Remote),
-            cv.Required(CONF_STEPS): cv.int_range(2, 50),
+            # Default from the library if the remote has a model, like night_exit and color_keys
+            cv.Optional(CONF_STEPS): cv.int_range(2, 50),
             cv.Optional(CONF_COLD_WHITE_COLOR_TEMPERATURE, default="5000 K"): cv.color_temperature,
             cv.Optional(CONF_WARM_WHITE_COLOR_TEMPERATURE, default="2200 K"): cv.color_temperature,
             # Key that brings the normal light back after NIGHT
             cv.Optional(CONF_NIGHT_EXIT): key_name,
             # Keys that jump to a fixed color temperature
-            cv.Optional(CONF_COLOR_KEYS, default={}): color_keys,
+            cv.Optional(CONF_COLOR_KEYS): color_keys,
             # Lamps with an upper and a lower light: one more light entity for each
             cv.Optional(CONF_UPPER): PART_SCHEMA,
             cv.Optional(CONF_LOWER): PART_SCHEMA,
@@ -96,10 +99,27 @@ CONFIG_SCHEMA = cv.All(
 )
 
 
+def model_defaults(config, remote):
+    model = MODELS.get(remote.get(CONF_MODEL), {})
+    if CONF_STEPS not in config:
+        if CONF_STEPS not in model:
+            raise cv.Invalid("'steps' is required: the number of key presses from darkest to brightest")
+        config[CONF_STEPS] = model[CONF_STEPS]
+    if CONF_COLOR_KEYS not in config:
+        config[CONF_COLOR_KEYS] = {}
+        if CONF_UPPER not in config:
+            colors = {k: cv.color_temperature(v) for k, v in model.get(CONF_COLOR_KEYS, {}).items()}
+            cold, warm = config[CONF_COLD_WHITE_COLOR_TEMPERATURE], config[CONF_WARM_WHITE_COLOR_TEMPERATURE]
+            config[CONF_COLOR_KEYS] = {k: v for k, v in colors.items() if cold - 1 <= v <= warm + 1}
+    if CONF_NIGHT_EXIT not in config and CONF_UPPER not in config and CONF_NIGHT_EXIT in model:
+        config[CONF_NIGHT_EXIT] = model[CONF_NIGHT_EXIT]
+
+
 def _final_validate(config):
     remotes = fv.full_config.get()["neuhaus_remote"][CONF_REMOTES]
     remote = next(r for r in remotes if r[CONF_ID].id == config[CONF_REMOTE].id)
     keys = remote[CONF_KEYS]
+    model_defaults(config, remote)
     needed = {"ON", "OFF", "PLUS", "MINUS", *config[CONF_COLOR_KEYS]}
     if CONF_NIGHT_EXIT in config:
         needed.add(config[CONF_NIGHT_EXIT])
@@ -111,7 +131,7 @@ def _final_validate(config):
     if missing:
         raise cv.Invalid(
             f"The light needs these keys in remote '{remote[CONF_ID].id}': {', '.join(missing)}. "
-            "Rename the KEY_n lines from learn mode"
+            "Rename the KEY_n lines from learn mode, or check the model"
         )
     return config
 
