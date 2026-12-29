@@ -46,9 +46,30 @@ neuhaus_remote:
 
 One transmitter can control several lamps: add one entry per remote.
 
+### How the model is recognized
+
+Learn mode compares the number of the **ON** key with the library: `0xD5` is shown as `pure_clipse`, `0xCD` as `pure_popup`.
+The lamp itself sends nothing, so this is only a good guess. Other lamps may come with the same remote, and so far only one
+remote of each model was available.
+
+- **The wrong model is shown:** write the right one after `model:`, or use your own keys as described below.
+- **The lamp works, but the brightness is wrong:** set `steps` in the light.
+- **Your lamp is in the library, but its ON number is unknown:** set `model` and only change ON:
+
+  ```yaml
+    remotes:
+      - id: my_remote
+        remote_id: 0x5A
+        model: pure_clipse
+        keys:
+          "ON": 0xCD  # printed by learn mode
+  ```
+
+Please [report](https://github.com/mudz/esphome-neuhaus-remote/issues/new/choose) all three cases, so the library gets better.
+
 ### Lamps that are not in the library
 
-If learn mode says that your lamp is new, press the other keys as well and note the order. It then prints numbers:
+If learn mode does not know your lamp, press the other keys as well and note the order. It then prints numbers:
 
 ```yaml
   remotes:

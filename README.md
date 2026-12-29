@@ -114,8 +114,8 @@ There are two steps: first the ESP32 finds out the ID of your remote, then it ge
    ```
    Copy these lines, without the time and `[neuhaus_remote]` in front of them.
 
-If the log says that your lamp is new or that the remote is unknown, see
-[Lamps that are not in the library](docs/configuration.md#lamps-that-are-not-in-the-library).
+The model is a good guess, made from the number of the ON key. If it is wrong or missing, see
+[How the model is recognized](docs/configuration.md#how-the-model-is-recognized).
 
 ### 2. Set up the lamp
 

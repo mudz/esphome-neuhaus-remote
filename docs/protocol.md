@@ -50,7 +50,18 @@ They are sent, highest bit first, after three steps:
 [`codec.h`](../components/neuhaus_remote/codec.h) does this in both directions. All 72 codes recorded from two remotes come
 out exactly the same. A PURE Popup was also paired with a made-up remote ID and obeyed its calculated codes.
 
-Only two remotes were examined, so the fixed parts may be different on others.
+### Proven and assumed
+
+Only two remotes were examined, one of each model.
+
+| | |
+|---|---|
+| **Proven** | The calculation gives all 72 recorded codes. The PURE Popup accepts any remote ID when it is paired: it obeyed a made-up one. It does not react to `D5` as ON |
+| **Assumed** | Every remote has its own ID. It could also be the same for all remotes of a model |
+| **Assumed** | The ON number belongs to the model. It could also differ between remotes of the same model |
+| **Assumed** | The fixed bytes are the same on all remotes |
+
+A report from a second remote of either model would settle most of this.
 
 ### Key numbers
 

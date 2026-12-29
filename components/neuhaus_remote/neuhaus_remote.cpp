@@ -294,11 +294,18 @@ void NeuhausRadio::print_remote_() {
   auto model = std::find_if(this->models_.begin(), this->models_.end(),
                             [&keys](auto &m) { return std::find(keys.begin(), keys.end(), m.second) != keys.end(); });
   if (model != this->models_.end()) {
-    ESP_LOGW(TAG, "Remote found. Copy this below 'neuhaus_remote:' and keep it private: it controls your lamp.");
+    ESP_LOGW(TAG, "Remote found, looks like %s. If your lamp is another one, see the documentation.",
+             model->first.c_str());
   } else {
-    ESP_LOGW(TAG, "Remote found, but this key is not ON of a known lamp. Press ON. If it was ON, your lamp is new:");
-    ESP_LOGW(TAG, "press the other keys too, note the order, and rename them.");
+    std::string names;
+    for (auto &m : this->models_)
+      names += (names.empty() ? "" : ", ") + m.first;
+    ESP_LOGW(TAG, "Remote found, but this is not ON of a lamp in the library. Another key? Then press ON.");
+    ESP_LOGW(TAG, "It was ON, and your lamp is one of these: %s? Then add 'model:' and keep only ON below 'keys:'.",
+             names.c_str());
+    ESP_LOGW(TAG, "Otherwise your lamp is new: press the other keys too, note the order, and rename them.");
   }
+  ESP_LOGW(TAG, "Copy this below 'neuhaus_remote:' and keep it private: it controls your lamp.");
   ESP_LOGW(TAG, "  remotes:");
   ESP_LOGW(TAG, "    - id: my_remote");
   ESP_LOGW(TAG, "      remote_id: 0x%02X", this->found_id_);
