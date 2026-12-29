@@ -1,5 +1,7 @@
 # Configuration
 
+[← Back to the overview](../README.md)
+
 Complete examples: [`learn.yaml`](../examples/learn.yaml) and [`lamp.yaml`](../examples/lamp.yaml).
 
 ## Component

@@ -1,5 +1,7 @@
 # Troubleshooting
 
+[← Back to the overview](../README.md)
+
 ## "CC2500 not found" in the log
 
 The ESP32 cannot talk to the radio board. Check the wires, above all `SI` and `SO`, and that `VCC` is on 3.3 V. If only

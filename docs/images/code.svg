@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 470" font-family="Helvetica, Arial, sans-serif" role="img" aria-label="A code starts as 7 bytes: length, remote ID, key, channel, sum and CRC. Error correction, interleaving and whitening turn them into 14 bytes that look random">
+<rect width="860" height="470" rx="10" fill="#ffffff"/>
+<text x="30" y="38" text-anchor="start" font-size="18" fill="#191919" font-weight="bold">1. The message</text>
+<text x="830" y="38" text-anchor="end" font-size="14" fill="#555555">Example: made-up remote 5A sends ON</text>
+<rect x="30" y="58" width="90" height="64" rx="8" fill="#f3f5f8" stroke="#5b6675" stroke-width="1.5"/>
+<text x="75.0" y="99" text-anchor="middle" font-size="26" fill="#5b6675" font-weight="bold" font-family="monospace">07</text>
+<text x="75.0" y="144" text-anchor="middle" font-size="15" fill="#191919" font-weight="bold">Length</text>
+<text x="75.0" y="163" text-anchor="middle" font-size="13" fill="#555555">always 7</text>
+<rect x="130" y="58" width="170" height="64" rx="8" fill="#e9f2fd" stroke="#257de0" stroke-width="1.5"/>
+<text x="215.0" y="99" text-anchor="middle" font-size="26" fill="#257de0" font-weight="bold" font-family="monospace">5A</text>
+<text x="215.0" y="144" text-anchor="middle" font-size="15" fill="#191919" font-weight="bold">Remote ID</text>
+<text x="215.0" y="163" text-anchor="middle" font-size="13" fill="#555555">who is speaking</text>
+<rect x="310" y="58" width="170" height="64" rx="8" fill="#e8f5ea" stroke="#008a17" stroke-width="1.5"/>
+<text x="395.0" y="99" text-anchor="middle" font-size="26" fill="#008a17" font-weight="bold" font-family="monospace">D5</text>
+<text x="395.0" y="144" text-anchor="middle" font-size="15" fill="#191919" font-weight="bold">Key</text>
+<text x="395.0" y="163" text-anchor="middle" font-size="13" fill="#555555">what to do</text>
+<rect x="490" y="58" width="110" height="64" rx="8" fill="#faf3e3" stroke="#b27a00" stroke-width="1.5"/>
+<text x="545.0" y="99" text-anchor="middle" font-size="26" fill="#b27a00" font-weight="bold" font-family="monospace">01</text>
+<text x="545.0" y="144" text-anchor="middle" font-size="15" fill="#191919" font-weight="bold">Channel</text>
+<text x="545.0" y="163" text-anchor="middle" font-size="13" fill="#555555">2405 MHz</text>
+<rect x="610" y="58" width="90" height="64" rx="8" fill="#f3f5f8" stroke="#5b6675" stroke-width="1.5"/>
+<text x="655.0" y="99" text-anchor="middle" font-size="26" fill="#5b6675" font-weight="bold" font-family="monospace">37</text>
+<text x="655.0" y="144" text-anchor="middle" font-size="15" fill="#191919" font-weight="bold">Sum</text>
+<text x="655.0" y="163" text-anchor="middle" font-size="13" fill="#555555">check</text>
+<rect x="710" y="58" width="120" height="64" rx="8" fill="#f3f5f8" stroke="#5b6675" stroke-width="1.5"/>
+<text x="770.0" y="99" text-anchor="middle" font-size="26" fill="#5b6675" font-weight="bold" font-family="monospace">54 7F</text>
+<text x="770.0" y="144" text-anchor="middle" font-size="15" fill="#191919" font-weight="bold">CRC</text>
+<text x="770.0" y="163" text-anchor="middle" font-size="13" fill="#555555">check</text>
+<text x="30" y="212" text-anchor="start" font-size="18" fill="#191919" font-weight="bold">2. Made ready for radio</text>
+<text x="830" y="212" text-anchor="end" font-size="14" fill="#555555">fixed steps, no secret key</text>
+<rect x="30" y="230" width="253" height="86" rx="8" fill="#f3f5f8" stroke="#8a94a3" stroke-width="1.5"/>
+<text x="156.5" y="257" text-anchor="middle" font-size="16" fill="#191919" font-weight="bold">Error correction</text>
+<text x="156.5" y="280" text-anchor="middle" font-size="13" fill="#555555">every bit becomes two, so the</text>
+<text x="156.5" y="298" text-anchor="middle" font-size="13" fill="#555555">receiver can repair errors</text>
+<path d="M287 273h12m-5 -5l5 5l-5 5" fill="none" stroke="#5b6675" stroke-width="2"/>
+<rect x="303.5" y="230" width="253" height="86" rx="8" fill="#f3f5f8" stroke="#8a94a3" stroke-width="1.5"/>
+<text x="430.0" y="257" text-anchor="middle" font-size="16" fill="#191919" font-weight="bold">Interleaving</text>
+<text x="430.0" y="280" text-anchor="middle" font-size="13" fill="#555555">neighboring bits are spread,</text>
+<text x="430.0" y="298" text-anchor="middle" font-size="13" fill="#555555">against short disturbances</text>
+<path d="M560.5 273h12m-5 -5l5 5l-5 5" fill="none" stroke="#5b6675" stroke-width="2"/>
+<rect x="577.0" y="230" width="253" height="86" rx="8" fill="#f3f5f8" stroke="#8a94a3" stroke-width="1.5"/>
+<text x="703.5" y="257" text-anchor="middle" font-size="16" fill="#191919" font-weight="bold">Whitening</text>
+<text x="703.5" y="280" text-anchor="middle" font-size="13" fill="#555555">a fixed pattern avoids long</text>
+<text x="703.5" y="298" text-anchor="middle" font-size="13" fill="#555555">runs of the same bit</text>
+<text x="30" y="365" text-anchor="start" font-size="18" fill="#191919" font-weight="bold">3. On air</text>
+<text x="830" y="365" text-anchor="end" font-size="14" fill="#555555">20 bytes in 0.64 ms</text>
+<rect x="30" y="383" width="245" height="50" rx="8" fill="#f3f5f8" stroke="#5b6675" stroke-width="1.5"/>
+<text x="152.5" y="414" text-anchor="middle" font-size="18" fill="#5b6675" font-family="monospace">55 19 90 12 20 CC</text>
+<rect x="285" y="383" width="545" height="50" rx="8" fill="#e9f2fd" stroke="#257de0" stroke-width="1.5"/>
+<text x="557.5" y="414" text-anchor="middle" font-size="18" fill="#257de0" font-family="monospace">FE B5 F2 4B 83 A9 4C BD 90 C2 33 8D 3A 11</text>
+<text x="152.5" y="454" text-anchor="middle" font-size="13" fill="#555555">start, always the same</text>
+<text x="557.5" y="454" text-anchor="middle" font-size="13" fill="#555555">the message, now looks random</text>
+</svg>

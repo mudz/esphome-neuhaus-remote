@@ -25,7 +25,7 @@ the number of each key you press. Add an entry with the name of your lamp:
 - `COMMON_KEYS` are the keys that had the same number on all remotes so far. Check them with your remote.
 - [Key names](docs/configuration.md#key-names) with a meaning for the light must be the same as there.
 - `steps` is the number of short presses from darkest to brightest.
-- Add the lamp to the table in the [README](README.md#tested-lamps) as well.
+- Add the lamp to the table in the [README](README.md#supported-lamps) as well.
 
 If you prefer not to change code, put the key numbers in a lamp report and we add it.
 

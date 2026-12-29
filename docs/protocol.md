@@ -1,4 +1,23 @@
-# Radio protocol
+# How the codes work
+
+[← Back to the overview](../README.md)
+
+## In short
+
+Each key press is a short message that says two things:
+
+1. **Who is speaking:** the ID of the remote, a number from 0 to 255. The lamp remembers one ID and ignores all others.
+2. **What to do:** the number of the key, for example `D6` for brighter.
+
+![How a code is built: message, preparation for radio, on air](images/code.svg)
+
+Everything else follows from these two numbers and the channel. The length, sum and CRC let the lamp detect a broken
+message. After that, three standard steps prepare it for radio. They make the code look random, but they are not encryption:
+anyone who knows the steps can undo them. That is why one key press is enough to know the whole remote.
+
+The rest of this page has the details, for example to build the same for another platform.
+
+## Radio
 
 Found by recording the remotes of a Neuhaus PURE Clipse and a PURE Popup with a CC2500 and an ESP32-C6 running
 [ESP-SDR](https://github.com/ESPARGOS/esp-sdr). The first remote is marked "Neuhaus Lighting Group, Type E0040155,
@@ -9,7 +28,7 @@ Found by recording the remotes of a Neuhaus PURE Clipse and a PURE Popup with a 
 | Channels | 2405, 2419 and 2476 MHz |
 | Modulation | 2-FSK, 250 kBaud, about ±228 kHz deviation |
 | Frame | 20 bytes, sent once every 21.14 ms on each channel while a key is held |
-| Security | none: fixed codes, no counter |
+| Security | none: no encryption, no counter |
 
 ## What it looks like
 

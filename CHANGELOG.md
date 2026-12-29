@@ -1,8 +1,8 @@
 # Changelog
 
-## 2.0.0 - unreleased
+## 2.0.0 - 2026-12-29
 
-- The code of the remotes is solved: all keys are [calculated](docs/protocol.md#frame) from the ID of the remote
+- The code of the remotes is solved: all keys are [calculated](docs/protocol.md#in-short) from the ID of the remote
 - Setup with one press of ON instead of holding every key. The configuration only needs `remote_id` and `model`
 - Library of lamps with key numbers, steps and colors: PURE Clipse and PURE Popup.
   [Add yours](CONTRIBUTING.md#add-your-lamp-to-the-library)

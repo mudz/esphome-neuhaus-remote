@@ -1,132 +1,68 @@
+<img src="docs/images/banner.jpg" alt="Neuhaus lamps in Home Assistant. The finished transmitter in its 3D-printed case">
+
 # ESPHome Neuhaus Remote
 
 [![CI](https://github.com/mudz/esphome-neuhaus-remote/actions/workflows/ci.yml/badge.svg)](https://github.com/mudz/esphome-neuhaus-remote/actions/workflows/ci.yml)
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![Release](https://img.shields.io/github/v/release/mudz/esphome-neuhaus-remote)](https://github.com/mudz/esphome-neuhaus-remote/releases/latest)
 [![ESPHome](https://img.shields.io/badge/ESPHome-2026.10%2B-black.svg)](https://esphome.io)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-Control Neuhaus lamps that only have a 2.4 GHz remote from Home Assistant. An ESP32 with a small radio board reads the
-ID of your remote from one key press and then sends all its keys itself. You do not have to open the lamp.
+**[Supported lamps](#supported-lamps)** · **[Build](docs/build.md)** · **[Set up](docs/setup.md)** ·
+**[Configuration](docs/configuration.md)** · **[Troubleshooting](docs/troubleshooting.md)** ·
+**[How the codes work](docs/protocol.md)**
 
-![The finished transmitter in its 3D-printed case](docs/images/transmitter.jpg)
+Some Neuhaus lamps can only be controlled with their 2.4 GHz remote. This project brings them into Home Assistant: an
+ESP32 with a small radio board reads the ID of your remote from one key press and then sends all its keys itself.
 
-- **On/off, brightness and color temperature** as a normal light in Home Assistant
+- **A normal light** with on/off, brightness and color temperature
 - **Upper and lower light separately**, for lamps that have both
-- **One key press** to set up your own remote, no special measuring equipment needed
-- **Library of lamps**, [easy to extend](CONTRIBUTING.md#add-your-lamp-to-the-library)
+- **Set up with one key press** on the original remote
 - **The original remote keeps working**, and Home Assistant follows it
+- **Nothing to open or solder in the lamp**
 - **Local only**, no cloud and no account
-
-> [!NOTE]
-> This is an unofficial project and not connected to Neuhaus.
-
-## How it works
 
 ```mermaid
 flowchart LR
-    HA[Home Assistant] <-- Wi-Fi --> ESP[ESP32-C6]
-    ESP <-- SPI --> CC[CC2500 radio]
-    CC -- 2.4 GHz --> L[Lamp]
+    HA[Home Assistant] <-- Wi-Fi --> T[Transmitter<br>ESP32-C6 + CC2500]
+    T -- 2.4 GHz --> L[Lamp]
     R[Original remote] -- 2.4 GHz --> L
-    R -- 2.4 GHz --> CC
+    R -. listens .-> T
 ```
 
-## Tested lamps
+## Supported lamps
 
-| Lamp | `model` | Article number | Steps | Remote |
+| Lamp | Article number | `model` | Brightness steps | Special keys |
 |---|---|---|---|---|
-| Neuhaus PURE Clipse, pendant with upper and lower light | `pure_clipse` | 100.587.xx | 14 | E0040155, keys for the upper and lower light |
-| Neuhaus PURE Popup, pendant | `pure_popup` | 100.588.xx | 11 | same layout, but keys for 2200, 3000, 4000 and 5000 K |
+| Neuhaus PURE Clipse | 100.587.xx | `pure_clipse` | 14 | upper light, lower light, both |
+| Neuhaus PURE Popup | 100.588.xx | `pure_popup` | 11 | 2200, 3000, 4000 and 5000 K |
 
-Both work. `xx` stands for the color of the lamp, tested in mystic grey. Other models may use a different radio. Learn
-mode only receives, so you can safely find out. Please [report your
-result](https://github.com/mudz/esphome-neuhaus-remote/issues/new/choose), whether it works or not.
+Both are pendants and were tested with one lamp each. `xx` stands for the color.
 
-## Hardware
+**Another lamp?** Reading a remote only receives, so you can safely try it. Please [report the
+result](https://github.com/mudz/esphome-neuhaus-remote/issues/new/choose), whether it works or not, or [add the lamp to the
+library](CONTRIBUTING.md#add-your-lamp-to-the-library).
 
-- ESP32-C6-DevKitC-1 (N8)
-- CC2500 radio board **S075** with amplifier (PA+LNA) and SMA socket. If it comes without pins, you have to solder them on
-- 2.4 GHz antenna with SMA plug
-- 8 jumper wires, USB-C cable and power supply
-- Optional: [3D-printed case](#case)
+## Quick start
 
-![Wiring diagram](docs/images/wiring.svg)
+1. **[Build the transmitter](docs/build.md)** from an ESP32-C6, a CC2500 radio board, an antenna and 8 wires. There is a
+   3D-printed case for it.
+2. **[Read your remote](docs/setup.md#1-read-your-remote):** install [`learn.yaml`](examples/learn.yaml) and hold **ON** for
+   2 seconds. The log shows the ID and the model.
+3. **[Set up the lamp](docs/setup.md#2-set-up-the-lamp):** put both into [`lamp.yaml`](examples/lamp.yaml) and install it:
 
-<details>
-<summary>Wiring as a table</summary>
-
-| S075 | ESP32-C6 |
-|---|---|
-| VCC | 3V3 |
-| GND | GND |
-| SCLK | GPIO20 |
-| SI | GPIO21 |
-| SO | GPIO22 |
-| CSN | GPIO23 |
-| PAEN | GPIO18 |
-| LNEN | GPIO19 |
-
-</details>
-
-The diagram does not show the real position of the pins. This is the pin header of the tested S075, seen with the chips
-facing up and the antenna socket on the right:
-
-```text
- VCC  ● ● VCC
- SCLK ● ● SI
- SO   ● ● CSN
- PAEN ● ● GDO2     ──▶ antenna
- LNEN ● ● GDO0
- GND  ● ● GND
-```
-
-One VCC and one GND are enough, GDO0 and GDO2 stay free. If the labels on your board are different, follow the labels.
-
-> [!WARNING]
-> The radio board needs **3.3 V**. Never connect it to 5 V. Screw the antenna on before you power it.
-
-## Getting started
-
-You need:
-
-- a lamp that is already [paired with its original remote](docs/troubleshooting.md#pair-the-lamp-with-its-original-remote)
-  and reacts to it. Without the remote, see [Without the original remote](docs/configuration.md#without-the-original-remote)
-- [ESPHome](https://esphome.io/guides/getting_started_hassio/) 2026.10 or newer, either as the app in Home Assistant or on
-  your computer
-
-There are two steps: first the ESP32 finds out the ID of your remote, then it gets a second configuration for the lamp.
-
-### 1. Read your remote
-
-1. Create a new device in ESPHome with the content of [`learn.yaml`](examples/learn.yaml). Add the values from
-   [`secrets.example.yaml`](examples/secrets.example.yaml) to your ESPHome secrets and fill in your own.
-2. Connect the USB-C port labeled **USB** (not **UART**) and install it. On the command line:
-   ```bash
-   esphome run learn.yaml
-   ```
-3. Add the new device to Home Assistant and open its log in ESPHome. It should say `CC2500 ok` and `Learn mode is on`. Lines
-   with `RX` are normal, they show everything the radio receives.
-4. Hold **ON** of the original remote for **2 seconds**, 1 to 2 m from the antenna. The log now shows your remote:
-   ```text
+   ```yaml
+   neuhaus_remote:
+     # ...
      remotes:
        - id: my_remote
-         remote_id: 0x5A
-         model: pure_clipse
+         remote_id: 0x5A      # from the log
+         model: pure_clipse   # from the log
+
+   light:
+     - platform: neuhaus_remote
+       name: "Lamp"
+       remote: my_remote
    ```
-   Copy these lines, without the time and `[neuhaus_remote]` in front of them.
-
-The model is a good guess, made from the number of the ON key. If it is wrong or missing, see
-[How the model is recognized](docs/configuration.md#how-the-model-is-recognized).
-
-### 2. Set up the lamp
-
-1. Replace the configuration of the device with the content of [`lamp.yaml`](examples/lamp.yaml).
-2. Replace the made-up `remotes:` block with yours.
-3. Optional: turn on the commented lines for the upper and lower light, night light and other buttons, if your remote has
-   them.
-4. Install it again, now also possible over Wi-Fi. Set the light once to 100 % and once to the warmest color, so the lamp
-   and Home Assistant agree.
-
-If something does not work, see [Troubleshooting](docs/troubleshooting.md).
 
 > [!IMPORTANT]
 > **The lamps have no protection.** There are only 256 remote IDs, so anyone in radio range with the right hardware can
@@ -137,51 +73,25 @@ If something does not work, see [Troubleshooting](docs/troubleshooting.md).
 
 | Page | Content |
 |---|---|
-| [Configuration](docs/configuration.md) | All options, key names and actions |
-| [Troubleshooting](docs/troubleshooting.md) | Radio not found, nothing learned, wrong brightness |
-| [Radio protocol](docs/protocol.md) | How the remote and the lamps work in detail |
-| [Wall switch](examples/home-assistant/wall-switch.yaml) | Home Assistant example: smart wall switch and lamp as one light |
-| [Changelog](CHANGELOG.md) | What changed |
+| [Build the transmitter](docs/build.md) | Parts, wiring, case |
+| [Set up](docs/setup.md) | From the first installation to the light in Home Assistant |
+| [Configuration](docs/configuration.md) | All options, new lamps, replacing a lost remote |
+| [Troubleshooting](docs/troubleshooting.md) | Radio not found, lamp does not react, wrong brightness |
+| [How the codes work](docs/protocol.md) | What the remote sends, explained simply and in detail |
+| [Wall switch](examples/home-assistant/wall-switch.yaml) | Example: smart wall switch and lamp as one light |
+| [Changelog](CHANGELOG.md) | What changed in each version |
 
-## Radio protocol
+## Help and contributing
 
-![Recording of one frame and its first 32 bits](docs/images/signal.png)
-
-While a key is held, the remote repeats a 20-byte frame every 21 ms on each of three channels: 2405, 2419 and 2476 MHz.
-It uses 2-FSK at 250 kBaud, so a high tone is a 1 and a low tone is a 0.
-
-```text
-55 19 90 12 20 CC | 14 bytes: length, remote ID, key, channel, sum, CRC
-fixed               with error correction, so they look random
-```
-
-The frames are not encrypted: a remote is only its ID from 0 to 255, and a key is a number.
-[More about the protocol](docs/protocol.md)
-
-## Case
-
-![Animation: both boards go into the case, then the jumper wires, the lid, the antenna and the USB cable](docs/images/assembly.gif)
-
-The [case](hardware/case/case.stl) holds both boards with their jumper wires, and was printed in PLA. To assemble it:
-
-1. Put both boards in with the chips facing **down**, so the pins point up to the lid.
-2. The USB port labeled **USB** goes to the opening, the antenna socket through the round hole.
-3. Connect the 8 jumper wires as shown in the [wiring diagram](#hardware). With the chips facing down, the pin header is
-   mirrored: VCC is on the side of the ESP32.
-4. Press the lid on until it snaps in, then screw on the antenna and connect the USB cable.
-
-It lies flat or hangs on two screws. The source is [`case.scad`](hardware/case/case.scad) (OpenSCAD).
-
-## Contributing
-
-Reports about other lamps are very welcome, see [CONTRIBUTING.md](CONTRIBUTING.md).
+Questions, problems and reports about other lamps are welcome as an
+[issue](https://github.com/mudz/esphome-neuhaus-remote/issues/new/choose). How to add a lamp or change the code is
+described in [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Thanks
 
 To [ESP-SDR](https://github.com/ESPARGOS/esp-sdr) by ESPARGOS, which turns an ESP32 into a simple software defined radio.
-The recordings used to work out the [radio protocol](docs/protocol.md) were made with it. It is not needed to use this
-project.
+The recordings used to work out the codes were made with it. It is not needed to use this project.
 
 ## License
 
-[MIT](LICENSE)
+[MIT](LICENSE). This is an unofficial project and not connected to Neuhaus.
