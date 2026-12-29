@@ -65,8 +65,8 @@ static Lamp *lamp;
 // Remote without radio
 namespace esphome {
 namespace neuhaus_remote {
-Remote::Remote(NeuhausRadio *radio, const std::string &name, const std::string &) : radio_(radio), name_(name) {}
-void Remote::add_key(const std::string &name, const std::string &) { this->keys_.push_back({name, {}}); }
+
+void Remote::add_key(const std::string &name, uint8_t) { this->keys_.push_back({name, {}}); }
 const Key *Remote::find_(const std::string &name) const {
   for (auto &key : this->keys_) {
     if (key.name == name)
@@ -84,16 +84,16 @@ void Remote::press(const std::string &name, uint32_t ms) {
 
 struct Setup {
   Lamp real;
-  Remote remote{nullptr, "test", ""};
+  Remote remote{nullptr, "test"};
   NeuhausLight light;
   light::LightState state{&light};
   explicit Setup(bool color = true, bool color_keys = false) {
     lamp = &this->real;
     for (auto *key : {"ON", "OFF", "PLUS", "MINUS", "NIGHT", "BOTH"})
-      this->remote.add_key(key, "");
+      this->remote.add_key(key, 0);
     if (color) {
-      this->remote.add_key("WARMER", "");
-      this->remote.add_key("COLDER", "");
+      this->remote.add_key("WARMER", 0);
+      this->remote.add_key("COLDER", 0);
     }
     this->light.set_range(STEPS, COLD, WARM);
     if (color_keys) {

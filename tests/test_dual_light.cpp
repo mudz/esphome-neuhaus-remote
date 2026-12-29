@@ -88,7 +88,7 @@ static Lamp *lamp;
 // Remote without radio
 namespace esphome {
 namespace neuhaus_remote {
-Remote::Remote(NeuhausRadio *radio, const std::string &name, const std::string &) : radio_(radio), name_(name) {}
+
 void Remote::send(const std::string &name, uint32_t ms) { lamp->receive(name, ms); }
 void Remote::press(const std::string &name, uint32_t ms) {
   this->send(name, ms);
@@ -102,7 +102,7 @@ static float mireds(int color) { return COLD + (WARM - COLD) * color / STEPS; }
 
 struct Setup {
   Lamp real;
-  Remote remote{nullptr, "test", ""};
+  Remote remote{nullptr, "test"};
   NeuhausDualLight main;
   NeuhausPartLight upper, lower;
   light::LightState main_state{&main}, upper_state{&upper}, lower_state{&lower};

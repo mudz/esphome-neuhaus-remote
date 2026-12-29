@@ -1,5 +1,7 @@
 # Troubleshooting
 
+[← Back to the overview](../README.md)
+
 ## "CC2500 not found" in the log
 
 The ESP32 cannot talk to the radio board. Check the wires, above all `SI` and `SO`, and that `VCC` is on 3.3 V. If only
@@ -17,12 +19,14 @@ If there are none, your remote probably uses a different radio. Please
 
 ## "Not enough received"
 
-Hold the key longer or move closer. The three numbers are the frames received per channel, each needs at least 5.
+This comes when something repeats that is not a readable frame, usually because of a weak signal. Hold the key longer or
+move closer. The three numbers are the frames received per channel, each needs at least 5.
 
 ## The lamp does not react
 
 - Does it react to the original remote? If not, it has no power or is no longer paired, see the next section.
-- Was the remote replaced or paired again? Then learn it again.
+- Was the remote replaced or paired again? Then read its ID again.
+- Is the `model` right? The lamps use different numbers for ON.
 - Move the transmitter closer. A metal cabinet or a Wi-Fi access point next to it can be enough to block it.
 
 ## Pair the lamp with its original remote
