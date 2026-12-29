@@ -73,9 +73,9 @@ out exactly the same. A PURE Popup was also paired with a made-up remote ID and 
 
 Only two remotes were examined, one of each model.
 
-| | |
+| Status | Statement |
 |---|---|
-| **Proven** | The calculation gives all 72 recorded codes. The PURE Popup accepts any remote ID when it is paired: it obeyed a made-up one. It does not react to `D5` as ON |
+| **Proven** | The calculation gives all 72 recorded codes. A PURE Popup can be paired with another remote ID: it obeyed a made-up one. It does not react to `D5` as ON |
 | **Assumed** | Every remote has its own ID. It could also be the same for all remotes of a model |
 | **Assumed** | The ON number belongs to the model. It could also differ between remotes of the same model |
 | **Assumed** | The fixed bytes are the same on all remotes |

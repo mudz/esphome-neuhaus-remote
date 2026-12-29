@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 270" font-family="Helvetica, Arial, sans-serif" role="img" aria-label="Home Assistant talks to the transmitter over Wi-Fi. The transmitter and the original remote both control the lamp over 2.4 GHz radio. The transmitter also hears the original remote">
+<rect width="860" height="270" rx="10" fill="#ffffff"/>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="context-stroke"/></marker></defs>
+<rect x="30" y="30" width="200" height="80" rx="10" fill="#f3f5f8" stroke="#5b6675" stroke-width="2"/><text x="130.0" y="66" text-anchor="middle" font-size="19" font-weight="bold" fill="#191919">Home Assistant</text><text x="130.0" y="89" text-anchor="middle" font-size="14" fill="#555555">app, voice, automations</text>
+<rect x="330" y="30" width="200" height="80" rx="10" fill="#e9f2fd" stroke="#257de0" stroke-width="2"/><text x="430.0" y="66" text-anchor="middle" font-size="19" font-weight="bold" fill="#191919">Transmitter</text><text x="430.0" y="89" text-anchor="middle" font-size="14" fill="#555555">ESP32-C6 + CC2500</text>
+<rect x="630" y="30" width="200" height="80" rx="10" fill="#faf3e3" stroke="#b27a00" stroke-width="2"/><text x="730.0" y="66" text-anchor="middle" font-size="19" font-weight="bold" fill="#191919">Lamp</text><text x="730.0" y="89" text-anchor="middle" font-size="14" fill="#555555">unchanged</text>
+<rect x="330" y="160" width="200" height="80" rx="10" fill="#f3f5f8" stroke="#5b6675" stroke-width="2"/><text x="430.0" y="196" text-anchor="middle" font-size="19" font-weight="bold" fill="#191919">Original remote</text><text x="430.0" y="219" text-anchor="middle" font-size="14" fill="#555555">keeps working</text>
+<path d="M238 70H322" fill="none" stroke="#5b6675" stroke-width="2.5" marker-end="url(#a)" marker-start="url(#a)"/>
+<text x="280" y="58" text-anchor="middle" font-size="14" fill="#555555">Wi-Fi</text>
+<path d="M538 70H622" fill="none" stroke="#257de0" stroke-width="2.5" marker-end="url(#a)" />
+<text x="580" y="58" text-anchor="middle" font-size="14" fill="#555555">2.4 GHz</text>
+<path d="M538 200H730V118" fill="none" stroke="#5b6675" stroke-width="2.5" marker-end="url(#a)" />
+<text x="640" y="190" text-anchor="middle" font-size="14" fill="#555555">2.4 GHz</text>
+<path d="M430 152V118" fill="none" stroke="#5b6675" stroke-width="2.5" marker-end="url(#a)" stroke-dasharray="5 4"/>
+<text x="444" y="140" text-anchor="start" font-size="14" fill="#555555">hears every key</text>
+</svg>

@@ -21,13 +21,7 @@ ESP32 with a small radio board reads the ID of your remote from one key press an
 - **Nothing to open or solder in the lamp**
 - **Local only**, no cloud and no account
 
-```mermaid
-flowchart LR
-    HA[Home Assistant] <-- Wi-Fi --> T[Transmitter<br>ESP32-C6 + CC2500]
-    T -- 2.4 GHz --> L[Lamp]
-    R[Original remote] -- 2.4 GHz --> L
-    R -. listens .-> T
-```
+![Home Assistant talks to the transmitter over Wi-Fi. The transmitter and the original remote both control the lamp](docs/images/overview.svg)
 
 ## Supported lamps
 
